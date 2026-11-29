@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ t('Mes cas') }} · Mapping Épi{% endblock %}
+{% block title %}{{ t('Mes cas') }} · E-Mapping DRC{% endblock %}
 {% macro sort_link(k) -%}
   {%- set next_order = ("asc" if desc else "desc") if tri == k else ("desc" if k in ("updated", "cree", "j0") else "asc") -%}
   <a class="sort{% if tri == k %} on{% endif %}" href="{{ url_for('cases', **dict(args, tri=k, ordre=next_order)) }}">{{ t(sorts[k]) }}{% if tri == k %} {{ "▼" if desc else "▲" }}{% endif %}</a>

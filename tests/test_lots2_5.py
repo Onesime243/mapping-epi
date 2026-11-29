@@ -1,4 +1,4 @@
-"""Mapping Épi 2.0, lots 2 à 5 : parcours clinique, besoins, trajets, command center, centre des actions,
+"""E-Mapping DRC 2.0, lots 2 à 5 : parcours clinique, besoins, trajets, command center, centre des actions,
 goulots, concordance DHIS2, vaccination, psychosocial, services essentiels, PoE / PoC, PCI enrichi."""
 import json
 from datetime import date, datetime, timedelta

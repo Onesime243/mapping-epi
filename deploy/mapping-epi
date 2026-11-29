@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Administration de Mapping Épi sur le serveur.  Usage : mapping-epi <commande>
+# Administration de E-Mapping DRC sur le serveur.  Usage : mapping-epi <commande>
 set -euo pipefail
 APP_DIR=/opt/mapping-epi
 DATA_DIR=/var/lib/mapping-epi
@@ -247,7 +247,7 @@ CADDY
     echo "Outil $nom retiré (fichiers conservés dans $OUTILS_DIR/.retire-$nom-…)." ;;
   *)
     cat <<'TXT'
-Mapping Épi : commandes
+E-Mapping DRC : commandes
   creer-admin            créer un compte administrateur
   creer-utilisateur      créer un compte (niveau aire, zone, province ou national)
   niveau IDENT           changer le niveau / le périmètre d'un compte

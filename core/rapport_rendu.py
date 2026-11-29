@@ -226,7 +226,7 @@ def rapport_docx(r: Rapport, path) -> None:
     # pied de page numéroté
     fp = sec.footer.paragraphs[0]
     fp.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    run = fp.add_run(tr("Mapping Épi · rapport par pilier · page "))
+    run = fp.add_run(tr("E-Mapping DRC · rapport par pilier · page "))
     run.font.size = Pt(8.5)
     for kind, txt in (("begin", None), (None, " PAGE "), ("end", None)):
         r_ = fp.add_run()
@@ -254,7 +254,7 @@ def rapport_docx(r: Rapport, path) -> None:
             (tr("Généré le"), trf("{date} à {heure}", date=f"{r.genere_le:%d/%m/%Y}", heure=f"{r.genere_le:%H:%M}"))]
     table(["", ""], [[k, v] for k, v in info], [4, 13])
     p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    ru = p.add_run(tr("Généré automatiquement par Mapping Épi à partir des fiches de cas enregistrées. "
+    ru = p.add_run(tr("Généré automatiquement par E-Mapping DRC à partir des fiches de cas enregistrées. "
                       "À valider par les responsables des piliers avant diffusion."))
     ru.italic = True; ru.font.size = Pt(9); ru.font.color.rgb = RGBColor(0x6B, 0x77, 0x85)
     doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
@@ -277,7 +277,7 @@ def rapport_docx(r: Rapport, path) -> None:
     doc.add_heading(tr("Méthode"), level=2)
     for m in ("Période : cas dont la date de notification (à défaut de confirmation, puis de début des symptômes) tombe "
               "entre les deux dates choisies. Les exemples fictifs et les brouillons sont exclus.",
-              "Source : fiches de cas enregistrées dans Mapping Épi, dans le périmètre du compte.",
+              "Source : fiches de cas enregistrées dans E-Mapping DRC, dans le périmètre du compte.",
               "Règle : une information non renseignée n'est jamais remplacée par zéro ; elle est exclue du calcul et "
               "le dénominateur est indiqué entre parenthèses.",
               "Questions : sélection du cadre d'analyse des mappings MVE (UMIE-INRB) ; celles qui demandent des données "
@@ -357,7 +357,7 @@ def rapport_pptx(r: Rapport, path) -> None:
         texte(sl, 0.5, 0.18, 12.3, 0.6, titre, 26, True, RGBColor(255, 255, 255))
         if sous:
             texte(sl, 0.5, 1.02, 12.3, 0.4, sous, 12, False, GRIS)
-        pied = "Mapping Épi · " + trf("{debut} au {fin}", debut=f"{r.debut:%d/%m/%Y}", fin=f"{r.fin:%d/%m/%Y}") \
+        pied = "E-Mapping DRC · " + trf("{debut} au {fin}", debut=f"{r.debut:%d/%m/%Y}", fin=f"{r.fin:%d/%m/%Y}") \
             + (f" · {r.province}" if r.province else "")
         texte(sl, 0.5, 7.05, 12.3, 0.3, pied, 9, False, GRIS)
 

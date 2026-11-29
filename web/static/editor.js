@@ -1,4 +1,4 @@
-/* Mapping Épi : éditeur web (sans dépendance externe). */
+/* E-Mapping DRC : éditeur web (sans dépendance externe). */
 (function () {
   'use strict';
   const ID = window.CASE_ID;

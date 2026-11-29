@@ -27,14 +27,14 @@ EN = {
     "Pas de compte ? Demandez-le à l'administrateur de l'outil.": "No account? Ask the tool administrator.",
     "Première fois ?": "First time?", "Suivre le tutoriel pas à pas": "Follow the step-by-step tutorial",
     # accueil
-    "Accueil": "Home", "Bonjour": "Hello", "Bienvenue dans Mapping Épi.": "Welcome to Mapping Épi.",
+    "Accueil": "Home", "Bonjour": "Hello", "Bienvenue dans E-Mapping DRC.": "Welcome to E-Mapping DRC.",
     "Documentez ici le parcours thérapeutique de chaque cas confirmé. Renseignez l'ensemble des champs obligatoires, "
     "signalés par un astérisque (*), puis enregistrez la fiche : seules les fiches complètes et enregistrées sont "
     "prises en compte dans les analyses et partagées avec la coordination.":
         "Use this tool to document the care pathway of each confirmed case. Complete all mandatory fields, "
         "marked with an asterisk (*), then save the record: only complete, saved records are included in the analyses "
         "and shared with the coordination team.",
-    "Bienvenue dans Mapping Épi": "Welcome to Mapping Épi",
+    "Bienvenue dans E-Mapping DRC": "Welcome to E-Mapping DRC",
     "Documentation du parcours thérapeutique des cas confirmés":
         "Documenting the care pathway of confirmed cases",
     "Pour chaque cas, renseignez l'ensemble des champs obligatoires, signalés par un astérisque (*), puis enregistrez "
@@ -94,7 +94,7 @@ EN = {
     "Sceau de la Présidence de la République démocratique du Congo":
         "Seal of the Presidency of the Democratic Republic of the Congo",
     "Task Force Présidentielle Ebola 17": "Presidential Ebola Task Force 17",
-    "Système de Gestion de l’Incident MVE 17 : MAPPING EPI": "EVD 17 Incident Management System: MAPPING EPI",
+    "Système de Gestion de l’Incident MVE 17 : E-Mapping DRC": "EVD 17 Incident Management System: E-Mapping DRC",
     "Un autre utilisateur vient de se connecter avec votre compte sur un autre appareil. Vous avez été déconnecté. "
     "Si ce n'est pas vous, changez votre mot de passe.":
         "Another user has just signed in with your account on another device. You have been signed out. "

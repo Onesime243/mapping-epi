@@ -55,7 +55,7 @@ EN_ATTENDU = {
     "mapping": ["Care pathway · 3rd confirmed EVD case · HZ Tumba", "Pathway chronology", "Contacts to identify / follow up",
                 "IPC / decontamination", "To do immediately", "Reported D0", "Estimated exposure", "NOT VACCINATED",
                 "Dry phase", "Wet phase", "highly contagious", "contagious from fever onset", "Point of infection",
-                "to be counted", "Signs → confirmation", "11 days", "Record completeness", "Mapping Épi v" + H.APP_VERSION,
+                "to be counted", "Signs → confirmation", "11 days", "Record completeness", "E-Mapping DRC v" + H.APP_VERSION,
                 "D±n: days since the retained D0"],
     "network": ["TRANSMISSION AND CONTACT NETWORK", "SUMMARY", "Contacts listed", "LEGEND", "Unknown number"],
     "route": ["PATHWAY MAP", "PATHWAY STEPS", "Movement of the case", "Colour = risk level"],
@@ -93,7 +93,7 @@ def test_visuals_unchanged_in_french(demo):
         outs = _all(demo, _big())
     txt = {k: _visible(v) for k, v in outs.items()}
     for s in ["Parcours thérapeutique · 3e cas confirmé MVE · ZS Tumba", "Chronologie du parcours", "Contacts à identifier / suivre",
-              "PCI / décontamination", "J0 rapporté", "NON VACCINÉ", "Généré le", "Mapping Épi v" + H.APP_VERSION]:
+              "PCI / décontamination", "J0 rapporté", "NON VACCINÉ", "Généré le", "E-Mapping DRC v" + H.APP_VERSION]:
         assert s in txt["mapping"], s
     assert "RÉSEAU DE TRANSMISSION ET DE CONTACTS" in txt["network"] and "CARTE DU PARCOURS" in txt["route"]
     assert "FRISE TEMPORELLE" in txt["gantt"] and "TABLEAU DE BORD MULTI-CAS" in txt["dashboard"]

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ t("Tableau de bord") }} · Mapping Épi{% endblock %}
+{% block title %}{{ t("Tableau de bord") }} · E-Mapping DRC{% endblock %}
 {% block mainclass %}tb-main{% endblock %}
 {% block content %}
 {% set qs = "debut=" ~ tb.debut.isoformat() ~ "&fin=" ~ tb.fin.isoformat() ~ "&province=" ~ (tb.province|urlencode) %}

@@ -1,4 +1,4 @@
-"""Mapping Épi 2.0, lots 2 à 5 : parcours clinique, besoins du cas, trajets, command center, centre des actions,
+"""E-Mapping DRC 2.0, lots 2 à 5 : parcours clinique, besoins du cas, trajets, command center, centre des actions,
 goulots, concordance DHIS2, vaccination, psychosocial, services essentiels, PoE / PoC, PCI enrichi.
 (Les en-têtes des modèles Word / Excel restent en français : ils servent à la réimportation.)"""
 
@@ -96,7 +96,7 @@ EN = {
     "Causes de retard documentées (actions)": "Documented causes of delay (actions)", "Fiches hors délai": "Late records",
     "40 premières ; ouvrez la fiche pour documenter la cause ou créer une action": "first 40; open the record to document the cause or create an action",
     # concordance
-    "Concordance Mapping Épi × DHIS2": "Mapping Épi × DHIS2 agreement",
+    "Concordance E-Mapping DRC × DHIS2": "E-Mapping DRC × DHIS2 agreement",
     "Réconciliation des contacts par cas index (nombres seulement)": "Contact reconciliation by index case (numbers only)",
     "Le nombre DHIS2 est saisi à la main dans la fiche (étape 5 Contacts) en attendant la connexion automatique à DHIS2.":
         "The DHIS2 number is entered by hand in the record (step 5 Contacts) until the automatic DHIS2 connection.",
@@ -133,8 +133,8 @@ EN = {
     "Continuité des services de santé essentiels": "Continuity of essential health services",
     "Besoins des patients (statuts de l'étape 9 Besoins)": "Patient needs (statuses from step 9 Needs)",
     "Côté patient : statuts saisis dans la fiche (étape 9 Besoins).": "Patient side: statuses entered in the record (step 9 Needs).",
-    "Côté structures (consultations, CPN, accouchements, vaccination de routine) : à brancher plus tard sur le SNIS (DHIS2) ; rien n'est saisi dans Mapping Épi.":
-        "Facility side (consultations, ANC, deliveries, routine immunisation): to be connected later to the HMIS (DHIS2); nothing is entered in Mapping Épi.",
+    "Côté structures (consultations, CPN, accouchements, vaccination de routine) : à brancher plus tard sur le SNIS (DHIS2) ; rien n'est saisi dans E-Mapping DRC.":
+        "Facility side (consultations, ANC, deliveries, routine immunisation): to be connected later to the HMIS (DHIS2); nothing is entered in E-Mapping DRC.",
     "Cas avec un besoin en attente": "Cases with a pending need", "à vérifier ou à planifier": "to check or to plan",
     "Besoins documentés": "Documented needs", "Fiches sans aucun statut": "Records without any status", "Statuts par besoin": "Statuses by need",
     "Besoin": "Need", "Besoins à vérifier ou à planifier": "Needs to check or to plan",
@@ -193,7 +193,7 @@ EN.update({
     "API DHIS2": "DHIS2 API", "Fichiers exportés de DHIS2": "Files exported from DHIS2", "Confirmé": "Confirmed", "Probable": "Probable",
     "Suspect": "Suspect", "Non-cas": "Non-case", "Concordance DHIS2": "DHIS2 agreement", "ID du cas (mapping)": "Case ID (mapping)",
     "Classification DHIS2": "DHIS2 classification", "Statut": "Status", "Source du nombre DHIS2": "Source of the DHIS2 number",
-    "Concordance Mapping Épi × DHIS2 : contacts par cas index": "Mapping Épi × DHIS2 agreement: contacts by index case",
+    "Concordance E-Mapping DRC × DHIS2 : contacts par cas index": "E-Mapping DRC × DHIS2 agreement: contacts by index case",
     " · données DHIS2 du {date} ({source})": " · DHIS2 data of {date} ({source})", " · nombre DHIS2 saisi dans les fiches": " · DHIS2 number entered in the records",
     "Synchronisation DHIS2": "DHIS2 synchronisation", "Saisi dans la fiche": "Entered in the record",
 })

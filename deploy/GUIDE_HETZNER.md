@@ -1,4 +1,4 @@
-# Mettre Mapping Épi en ligne sur Hetzner (≈ 6–7 $/mois)
+# Mettre E-Mapping DRC en ligne sur Hetzner (≈ 6–7 $/mois)
 
 Résultat : une adresse **https://…** que les équipes des zones et aires de santé ouvrent sur
 téléphone, tablette ou ordinateur. Chacun se connecte avec **son identifiant et son mot de passe**,
@@ -13,7 +13,7 @@ Durée : 20 à 30 minutes, une seule fois.
 
 1. Créez un compte sur **console.hetzner.cloud** (carte bancaire ou PayPal ; une vérification
    d'identité peut être demandée).
-2. **Nouveau projet** → « Mapping Epi » → **Ajouter un serveur** :
+2. **Nouveau projet** → « E-Mapping DRC » → **Ajouter un serveur** :
    - **Emplacement** : Falkenstein ou Nuremberg (Allemagne) ou Helsinki.
    - **Image** : **Ubuntu 24.04**.
    - **Type** : *Shared vCPU* → **x86 (Intel/AMD)** → **CX23** (2 vCPU, 4 Go de RAM).
@@ -42,7 +42,7 @@ curl -fsSL https://raw.githubusercontent.com/Onesime243/mapping-epi/main/deploy/
 L'installation dure 5 à 10 minutes. À la fin, l'adresse s'affiche, par exemple :
 
 ```
-Mapping Épi est en ligne :  https://mapping-epi.91-98-12-34.sslip.io
+E-Mapping DRC est en ligne :  https://mapping-epi.91-98-12-34.sslip.io
 ```
 
 *Vous avez un nom de domaine ?* Faites pointer un sous-domaine (ex. `mapping.mondomaine.org`) vers l'IP
@@ -90,7 +90,7 @@ Chaque fiche peut aussi être téléchargée en JSON depuis le site, puis import
 ## Héberger un autre site sur le même serveur
 
 Un site statique (HTML / JavaScript / CSS, par exemple un tableau de bord publié sur GitHub) peut être servi
-à côté de Mapping Épi, avec sa propre adresse et le HTTPS :
+à côté de E-Mapping DRC, avec sa propre adresse et le HTTPS :
 
 ```bash
 mapping-epi ajouter-site ebola-hub https://github.com/Onesime243/ebola-hub-site outbreak
@@ -120,7 +120,7 @@ code ; il demande avant de remplacer les données du serveur par celles du Mac.
 | `mapping-epi analyser-outil nord-kivu` | analyse complète en ligne de commande |
 | `mapping-epi retirer-outil nord-kivu` | retirer l’outil (fichiers conservés) |
 
-Données et comptes des outils : sauvegardés chaque nuit avec Mapping Épi (7 jours conservés).
+Données et comptes des outils : sauvegardés chaque nuit avec E-Mapping DRC (7 jours conservés).
 
 ## Sécurité mise en place
 

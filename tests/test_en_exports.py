@@ -48,7 +48,7 @@ def test_liste_cas_en_anglais(tmp_path):
     assert wb.sheetnames == ["Case list", "Modelling", "Variables", "Symptoms by phase", "Symptoms by date",
                              "Symptoms (detail)", "Frequency by phase"]
     ws = wb["Case list"]
-    assert ws["A1"].value.startswith("Mapping Épi case list: Ituri · 3 case(s) · extracted on ")
+    assert ws["A1"].value.startswith("E-Mapping DRC case list: Ituri · 3 case(s) · extracted on ")
     entetes = [c.value for c in ws[2]]
     assert entetes[:4] == ["EPID number", "Province", "Health zone", "Health area"]
     assert "Retained D0" in entetes and "Overall risk" in entetes and "Zone de santé" not in entetes
@@ -74,7 +74,7 @@ def test_liste_cas_en_francais_inchangee(tmp_path):
     assert wb.sheetnames[0] == "Liste des cas" and "Modélisation" in wb.sheetnames
     ws = wb["Liste des cas"]
     assert ws.cell(2, 1).value == "N° EPID" and ws.cell(2, 3).value == "Zone de santé"
-    assert ws["A1"].value.startswith("Liste des cas Mapping Épi : Ituri · 3 cas · extraite le ")
+    assert ws["A1"].value.startswith("Liste des cas E-Mapping DRC : Ituri · 3 cas · extraite le ")
     valeurs = {c.value for row in ws.iter_rows(min_row=3) for c in row}
     assert {"Contact connu suivi", "Non contact", "Décès", "Phase sèche", "Oui"} <= valeurs
     jours = [c.value for c in wb["Symptômes par date"]["E"][1:] if c.value]

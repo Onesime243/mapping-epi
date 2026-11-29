@@ -56,13 +56,13 @@ _LISTES = {
     "{n} conflit(s) de N° EPID non importé(s) : ": "{n} EPID number conflict(s) not imported: ",
     "{n} hors de vos droits (ignorée(s))": "{n} outside your access rights (ignored)",
     "{n} fichier(s) illisible(s)": "{n} unreadable file(s)", "illisible ({e})": "unreadable ({e})",
-    "Ce fichier n'est pas un paquet de fiches (.zip) Mapping Épi.": "This file is not a Mapping Épi record package (.zip).",
+    "Ce fichier n'est pas un paquet de fiches (.zip) E-Mapping DRC.": "This file is not a E-Mapping DRC record package (.zip).",
     "Paquet non reconnu : manifeste.json absent.": "Package not recognised: manifeste.json missing.",
     "Paquet non reconnu (format inattendu).": "Package not recognised (unexpected format).",
     "Paquet trop volumineux.": "Package too large.",
 
     # -- liste des cas (Excel) --------------------------------------------------------------------------------------
-    "Liste des cas": "Case list", "Liste des cas Mapping Épi": "Mapping Épi case list",
+    "Liste des cas": "Case list", "Liste des cas E-Mapping DRC": "E-Mapping DRC case list",
     " · {n} cas · extraite le {quand}": " · {n} case(s) · extracted on {quand}",
     "N° EPID": "EPID number", "Province": "Province", "Zone de santé": "Health zone", "Aire de santé": "Health area",
     "Sexe": "Sex", "Âge": "Age", "Profession": "Occupation", "Agent de santé (PPL)": "Health worker (HCW)",
@@ -148,8 +148,8 @@ _LISTES = {
     "{n} derniers jours": "last {n} days", "depuis le début": "since the start", "Depuis le début": "Since the start",
     "Périmètre : {p}": "Scope: {p}", "tous les cas": "all cases", " · province {p}": " · province {p}",
     " · situation au {d} · indicateurs : {lib}": " · situation as of {d} · indicators: {lib}",
-    "Généré automatiquement par Mapping Épi à partir des fiches de cas. À valider avant diffusion.":
-        "Generated automatically by Mapping Épi from the case records. To be validated before distribution.",
+    "Généré automatiquement par E-Mapping DRC à partir des fiches de cas. À valider avant diffusion.":
+        "Generated automatically by E-Mapping DRC from the case records. To be validated before distribution.",
     "1. Situation générale": "1. General situation", "Cas confirmés": "Confirmed cases",
     "Létalité (décès / cas)": "Case fatality (deaths / cases)", "Zones de santé touchées": "Health zones affected",
     "Agents de santé (PPL) parmi les cas": "Health workers (HCW) among the cases",
@@ -369,7 +369,7 @@ _RAPPORTS = {
 
     # -- rapport par pilier : Word et PowerPoint (core/rapport_rendu.py) ------------------------------------------------
     "Aucune donnée sur la période.": "No data for the period.",
-    "Mapping Épi · rapport par pilier · page ": "Mapping Épi · report by pillar · page ",
+    "E-Mapping DRC · rapport par pilier · page ": "E-Mapping DRC · report by pillar · page ",
     "RÉPUBLIQUE DÉMOCRATIQUE DU CONGO": "DEMOCRATIC REPUBLIC OF THE CONGO",
     "Système de gestion de l'incident (SGI) : riposte à la Maladie à Virus Ebola":
         "Incident Management System (IMS): Ebola Virus Disease response",
@@ -379,9 +379,9 @@ _RAPPORTS = {
     "Cas analysés": "Cases analysed", "{n} cas notifiés sur la période ({total} au total)":
         "{n} cases notified in the period ({total} in total)",
     "Piliers": "Pillars", "Généré le": "Generated on", "{date} à {heure}": "{date} at {heure}",
-    "Généré automatiquement par Mapping Épi à partir des fiches de cas enregistrées. "
+    "Généré automatiquement par E-Mapping DRC à partir des fiches de cas enregistrées. "
     "À valider par les responsables des piliers avant diffusion.":
-        "Generated automatically by Mapping Épi from the saved case records. "
+        "Generated automatically by E-Mapping DRC from the saved case records. "
         "To be validated by the pillar leads before distribution.",
     "Résumé exécutif": "Executive summary", "Pilier": "Pillar", "Indicateur clé": "Key indicator", "Valeur": "Value",
     "Points d'attention": "Points of attention", "Méthode": "Method",
@@ -389,8 +389,8 @@ _RAPPORTS = {
     "entre les deux dates choisies. Les exemples fictifs et les brouillons sont exclus.":
         "Period: cases whose notification date (failing that the confirmation date, then the symptom onset date) falls "
         "between the two chosen dates. Fictitious examples and drafts are excluded.",
-    "Source : fiches de cas enregistrées dans Mapping Épi, dans le périmètre du compte.":
-        "Source: case records saved in Mapping Épi, within the account's scope.",
+    "Source : fiches de cas enregistrées dans E-Mapping DRC, dans le périmètre du compte.":
+        "Source: case records saved in E-Mapping DRC, within the account's scope.",
     "Règle : une information non renseignée n'est jamais remplacée par zéro ; elle est exclue du calcul et "
     "le dénominateur est indiqué entre parenthèses.":
         "Rule: missing information is never replaced by zero; it is excluded from the calculation and "

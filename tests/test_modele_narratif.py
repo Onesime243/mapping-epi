@@ -11,7 +11,7 @@ def test_aller_retour(tmp_path, demo, ext):
     (M.generer_docx if ext == ".docx" else M.generer_pptx)(f, demo)
     res = narratif.importer(f)
     c = res.case
-    assert res.trouves[0].startswith("modèle Mapping Épi reconnu") and not res.manquants
+    assert res.trouves[0].startswith("modèle E-Mapping DRC reconnu") and not res.manquants
     for k in ("code_cas", "rang", "maladie", "sexe", "age", "province", "zs", "aire_sante", "debut_symptomes",
               "date_confirmation", "issue", "date_deces", "contact_connu", "id_cas_source", "symptomes", "investigateur"):
         assert getattr(c, k) == getattr(demo, k), k
@@ -28,7 +28,7 @@ def test_modele_vierge_et_saisie_manuelle(tmp_path, ext):
     f = tmp_path / f"vierge{ext}"
     (M.generer_docx if ext == ".docx" else M.generer_pptx)(f)
     res = narratif.importer(f)
-    assert res.trouves[0].startswith("modèle Mapping Épi reconnu") and not res.case.events
+    assert res.trouves[0].startswith("modèle E-Mapping DRC reconnu") and not res.case.events
     # saisie à la main dans le modèle : casse / accents différents des listes, oui / ?, N° reliant les deux tableaux
     if ext == ".docx":
         import docx
@@ -72,4 +72,4 @@ def test_ancien_narratif_libre_inchange(tmp_path):
     f = tmp_path / "libre.docx"
     d.save(str(f))
     res = narratif.importer(f)
-    assert not res.trouves[0].startswith("modèle Mapping Épi")
+    assert not res.trouves[0].startswith("modèle E-Mapping DRC")

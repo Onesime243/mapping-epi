@@ -1,4 +1,4 @@
-# Mapping Épi : parcours épidémiologique des cas
+# E-Mapping DRC : parcours épidémiologique des cas
 
 Outil pour saisir l'investigation d'un cas (MVE, Marburg, Mpox, choléra…) et générer automatiquement le
 **« Mapping complet – parcours épidémiologique »** : chronologie, lieux & expositions, contacts,
@@ -196,8 +196,8 @@ L'application de bureau s'installe comme un logiciel ordinaire et fonctionne san
   icône du Bureau, désinstallation ; aucun droit administrateur nécessaire).
 - **Mac** : `MappingEpi-<version>-Mac-arm64.dmg` (Apple M1 à M4) ou `Mac-x86_64.dmg` (Intel).
 
-Les données de la version installée sont dans `%LOCALAPPDATA%\Mapping Epi\donnees` (Windows) ou
-`~/Library/Application Support/Mapping Epi/donnees` (Mac) ; mises à jour et désinstallation ne les touchent pas.
+Les données de la version installée sont dans `%LOCALAPPDATA%\E-Mapping DRC\donnees` (Windows) ou
+`~/Library/Application Support/E-Mapping DRC/donnees` (Mac) ; mises à jour et désinstallation ne les touchent pas.
 Mode d'emploi pour les utilisateurs : `packaging/LISEZMOI-installation.txt`.
 
 Construction :
@@ -264,7 +264,7 @@ Fonctions ajoutées sans toucher au mapping, aux comptes ni aux fiches existante
 ## Licence
 
 **GNU Affero General Public License v3 (AGPL-3.0)** : fichier `LICENSE`, mentions dans `NOTICE`.
-Copyright (C) 2026 Onesime Mbulayi et les contributeurs de Mapping Épi.
+Copyright (C) 2026 Onesime Mbulayi et les contributeurs de E-Mapping DRC.
 
 - Utilisation, copie, étude et modification libres et gratuites, y compris par les ministères, l'OMS et les ONG.
 - Toute version modifiée mise à disposition d'autres personnes (installée ou **sur un serveur web**) doit être

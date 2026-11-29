@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ t("Importer une fiche") }} · Mapping Épi{% endblock %}
+{% block title %}{{ t("Importer une fiche") }} · E-Mapping DRC{% endblock %}
 {% block content %}
 <a class="muted" href="{{ url_for('home') }}">{{ t("← Accueil") }}</a>
 <h1 style="margin:2px 0 4px">{{ t("Importer une fiche (Word / Excel)") }}</h1>
@@ -9,7 +9,7 @@
     <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="depuis" value="page">
     <label class="f" for="fichier">{{ t("Fichier de la fiche") }}</label>
     <input id="fichier" type="file" name="fichier" accept=".xlsx,.docx,.doc,.pptx,.ppt,.json" required>
-    <p class="hint">{{ t("Formats acceptés : fiche Excel (.xlsx) ou Word (.docx) de Mapping Épi, rapport d'investigation MVE des investigateurs (modèle terrain, .doc ou .docx), PowerPoint (.pptx), ou ancien narratif libre.") }}</p>
+    <p class="hint">{{ t("Formats acceptés : fiche Excel (.xlsx) ou Word (.docx) de E-Mapping DRC, rapport d'investigation MVE des investigateurs (modèle terrain, .doc ou .docx), PowerPoint (.pptx), ou ancien narratif libre.") }}</p>
     <div class="row" style="margin-top:14px"><button class="btn primary">{{ t("Importer et ouvrir la fiche") }}</button>
       <a class="btn" href="{{ url_for('cases') }}">{{ t("Annuler") }}</a></div>
   </form>

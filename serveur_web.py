@@ -1,4 +1,4 @@
-"""Démarre la version web de Mapping Épi sur le réseau local.
+"""Démarre la version web de E-Mapping DRC sur le réseau local.
 
     python serveur_web.py                 # port 8050, accessible depuis le réseau (Wi-Fi)
     python serveur_web.py --port 9000
@@ -22,7 +22,7 @@ from core.paths import data_dir, logs_dir  # noqa: E402
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="Serveur web Mapping Épi")
+    ap = argparse.ArgumentParser(description="Serveur web E-Mapping DRC")
     ap.add_argument("--port", type=int, default=WEB_PORT)
     ap.add_argument("--local", action="store_true", help="n'accepter que les connexions de cet ordinateur")
     ap.add_argument("--public", action="store_true",
@@ -37,7 +37,7 @@ def main() -> int:
     from web.server import create_app
     app = create_app()
     host = "127.0.0.1" if (args.local or args.public) else "0.0.0.0"
-    print("\n  Mapping Épi : version web")
+    print("\n  E-Mapping DRC : version web")
     print(f"  Sur cet ordinateur : http://localhost:{args.port}")
     if not (args.local or args.public):
         for u in lan_urls(args.port):

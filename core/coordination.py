@@ -1,9 +1,9 @@
-"""Mapping Épi 2.0 : coordination et espaces des piliers.
+"""E-Mapping DRC 2.0 : coordination et espaces des piliers.
 
 - command_center : 6 indicateurs et carte de chaleur zones × piliers (onglet Analyse du tableau de bord) ;
 - centre_actions : actions des fiches en colonnes, dont « Faite · à valider » (onglet À traiter) ;
 - pages des piliers (structure commune rendue par web/templates/pilier.html) : goulots de la surveillance,
-  concordance Mapping Épi × DHIS2, vaccination, psychosocial (agrégats seulement), services essentiels, PoE / PoC.
+  concordance E-Mapping DRC × DHIS2, vaccination, psychosocial (agrégats seulement), services essentiels, PoE / PoC.
 
 Règle de toujours : une donnée inconnue reste « ND » (jamais 0) ; un pourcentage sans dénominateur n'est pas calculé.
 Tout est calculé depuis les fiches ; seuls les rapports journaliers PoE / PoC sont saisis à part (core/poe.py).
@@ -338,7 +338,7 @@ def concordance(cases: List[Case]) -> dict:
     else:
         note = [tr("Aucune donnée DHIS2 synchronisée : le nombre DHIS2 saisi à la main dans la fiche (étape 5 Contacts) est utilisé.")]
     note.append(tr("Même nombre ne veut pas dire mêmes personnes : un écart est un signal à investiguer, pas une preuve."))
-    return page(tr("Concordance Mapping Épi × DHIS2"),
+    return page(tr("Concordance E-Mapping DRC × DHIS2"),
                 tr("Réconciliation des contacts par cas index (nombres seulement)"), note,
                 [kpi(tr("Retrouvés dans la linelist DHIS2"), f"{trouves} / {len(cases)}" if d else "ND",
                      tr("ID du mapping = N° EPID"), "" if not d else _ton(_pct(trouves, len(cases)))),
@@ -434,7 +434,7 @@ def services(cases: List[Case]) -> dict:
     doc = sum(1 for c in cases for k, _l in theme.BESOINS_CSSE if getattr(c, k) == "Documenté")
     return page(tr("Continuité des services de santé essentiels"), tr("Besoins des patients (statuts de l'étape 9 Besoins)"),
                 [tr("Côté patient : statuts saisis dans la fiche (étape 9 Besoins)."),
-                 tr("Côté structures (consultations, CPN, accouchements, vaccination de routine) : à brancher plus tard sur le SNIS (DHIS2) ; rien n'est saisi dans Mapping Épi.")],
+                 tr("Côté structures (consultations, CPN, accouchements, vaccination de routine) : à brancher plus tard sur le SNIS (DHIS2) ; rien n'est saisi dans E-Mapping DRC.")],
                 [kpi(tr("Cas avec un besoin en attente"), str(len(attente)), tr("à vérifier ou à planifier"), "al" if attente else ""),
                  kpi(tr("Besoins documentés"), str(doc), "", "ok" if doc else ""),
                  kpi(tr("Fiches sans aucun statut"), str(sum(1 for c in cases if not any(getattr(c, k) for k, _l in theme.BESOINS_CSSE))))],

@@ -1,4 +1,4 @@
-"""Rapprochement Mapping Épi × DHIS2 (ezd.snisrdc.com) : retrouver l'ID du mapping (N° EPID) dans la liste linéaire
+"""Rapprochement E-Mapping DRC × DHIS2 (ezd.snisrdc.com) : retrouver l'ID du mapping (N° EPID) dans la liste linéaire
 MVE et compter les contacts enregistrés dans DHIS2 pour ce cas index.
 
 Ce qui est lu (lecture seule, API analytics, mêmes programmes que les scripts extraction_linelist.py et
@@ -283,7 +283,7 @@ def export_xlsx(cases, path, perimetre: str = "") -> int:
     wb = Workbook()
     ws = wb.active
     ws.title = tr("Concordance DHIS2")
-    ws.append([tr("Concordance Mapping Épi × DHIS2 : contacts par cas index") + (f" · {perimetre}" if perimetre else "")
+    ws.append([tr("Concordance E-Mapping DRC × DHIS2 : contacts par cas index") + (f" · {perimetre}" if perimetre else "")
                + (trf(" · données DHIS2 du {date} ({source})", date=d["maj"].replace("T", " "), source=tr(d["source"])) if d else
                   tr(" · nombre DHIS2 saisi dans les fiches"))])
     ws["A1"].font = Font(bold=True, size=12, color="1F3A5F")

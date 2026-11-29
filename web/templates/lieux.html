@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ t("Lieux fréquentés") }} · Mapping Épi{% endblock %}
+{% block title %}{{ t("Lieux fréquentés") }} · E-Mapping DRC{% endblock %}
 {% block content %}
 <h1>{{ t("Lieux les plus fréquentés par aire de santé") if niveau == "as" else t("Lieux les plus fréquentés par zone de santé") }}</h1>
 <p class="hint">{{ tf("Limité aux cas de votre périmètre ({p}).", p=t(me.perimetre)) }} {{ t("Pour tous les cas d'une même aire de santé, quel que soit le compte qui les a saisis : les lieux d'exposition fréquentés par plusieurs cas (chronologie et lieux des fiches).") if niveau == "as" else t("Pour tous les cas d'une même zone de santé, quel que soit le compte qui les a saisis : les lieux d'exposition fréquentés par plusieurs cas (chronologie et lieux des fiches).") }}

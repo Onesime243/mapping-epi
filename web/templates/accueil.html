@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}{{ t("Accueil") }} · Mapping Épi{% endblock %}
+{% block title %}{{ t("Accueil") }} · E-Mapping DRC{% endblock %}
 {% block content %}
 <div class="accueil">
   <h1 style="margin:0">{{ t("Bonjour") }} {{ me.nom or me.username }}</h1>
   <div class="muted" style="font-size:14px; margin-bottom:16px">{{ t(me.niveau_label) }} · {{ t(me.perimetre) }}</div>
   <section class="bienvenue">
-    <h2>{{ t("Bienvenue dans Mapping Épi") }}</h2>
+    <h2>{{ t("Bienvenue dans E-Mapping DRC") }}</h2>
     <p class="sous-titre">{{ t("Documentation du parcours thérapeutique des cas confirmés") }}</p>
     <p>{{ t("Pour chaque cas, renseignez l'ensemble des champs obligatoires, signalés par un astérisque (*), puis enregistrez la fiche.") }}</p>
     <p>{{ t("Seules les fiches complètes et enregistrées sont prises en compte dans les analyses et partagées avec la coordination.") }}</p>

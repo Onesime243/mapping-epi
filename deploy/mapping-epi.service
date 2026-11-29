@@ -1,5 +1,5 @@
 [Unit]
-Description=Mapping Épi (version web)
+Description=E-Mapping DRC (version web)
 After=network-online.target
 Wants=network-online.target
 

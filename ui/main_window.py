@@ -91,7 +91,7 @@ class MainWindow(QMainWindow):
         self.settings = QSettings("MappingEpi", "MappingEpi")
         self.exporter = Exporter(self)
         self.exporter.busy.connect(self._busy)
-        self.setWindowTitle("Mapping Épi : parcours thérapeutique des cas")
+        self.setWindowTitle("E-Mapping DRC : parcours thérapeutique des cas")
         self.resize(1500, 900)
 
         # --- liste des cas -------------------------------------------------
@@ -1220,7 +1220,7 @@ class MainWindow(QMainWindow):
         from core import securite as SEC
         path, _ = QFileDialog.getOpenFileName(self, "Reprendre les fiches d'une sauvegarde",
                                               SEC.lire(self.store, "dossier_sauvegarde") or str(Path.home()),
-                                              "Sauvegarde Mapping Épi (*.sqlite)")
+                                              "Sauvegarde E-Mapping DRC (*.sqlite)")
         if not path:
             return
         self.autosave_now()
@@ -1238,7 +1238,7 @@ class MainWindow(QMainWindow):
             return
         self.settings.setValue("version_signalee", v)
         QMessageBox.information(self, "Nouvelle version", (
-            f"Une nouvelle version de Mapping Épi ({v}) est disponible.\n\nDemandez l'installateur à votre "
+            f"Une nouvelle version de E-Mapping DRC ({v}) est disponible.\n\nDemandez l'installateur à votre "
             "coordination, puis installez-le par-dessus l'ancien : les fiches sont conservées."))
 
     # ------------------------------------------------------- utilisateurs
@@ -1290,7 +1290,7 @@ class MainWindow(QMainWindow):
 
     def show_help(self):
         QMessageBox.information(self, "Aide", (
-            "<h3>Mapping Épi</h3>"
+            "<h3>E-Mapping DRC</h3>"
             "<ol><li>Créer un cas (Nouveau) ou en choisir un dans la liste à gauche.</li>"
             "<li>Remplir les onglets 1 à 8 ; l'aperçu se met à jour automatiquement.</li>"
             "<li>Consulter « Contrôles » : incohérences, complétude, fenêtres épidémiologiques.</li>"

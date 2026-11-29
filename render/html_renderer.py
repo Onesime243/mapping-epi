@@ -410,7 +410,7 @@ def build_mapping_view(case: Case, source: Optional[Case] = None) -> MappingView
             contact["src"] = trf("de {src}", src=src) if src else ""
             contact["todo"] = not src
     score, _ = rules.completeness(case)
-    meta = trf("Généré le {d} à {h} • Complétude de la fiche : {score} % • Mapping Épi v{v}",
+    meta = trf("Généré le {d} à {h} • Complétude de la fiche : {score} % • E-Mapping DRC v{v}",
                d=f"{datetime.now():%d/%m/%Y}", h=f"{datetime.now():%H:%M}", score=score, v=APP_VERSION)
     from render import mapping_v2
     v2 = mapping_v2.vue(case, ph, cards, grisk, grisk_why, score)

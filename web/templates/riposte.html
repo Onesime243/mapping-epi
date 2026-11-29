@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ t("Indicateurs de la riposte") }} · Mapping Épi{% endblock %}
+{% block title %}{{ t("Indicateurs de la riposte") }} · E-Mapping DRC{% endblock %}
 {% block content %}
 <h1>{{ t("Indicateurs clés de la riposte et courbe épidémique") }}</h1>
 <p class="hint">{{ t("Périmètre :") }} {{ t(me.perimetre) }}{% if prov %} · {{ t("province") }} {{ prov }}{% endif %} · {{ tf("{n} cas au total,", n=n_tous) }}

@@ -173,8 +173,8 @@ EN = {
     "Tous les sites sont décontaminés : vérifier la traçabilité (date / équipe / produit).":
         "All sites are decontaminated: check traceability (date / team / product).",
     "Aucun site renseigné.": "No site entered.",
-    "Généré le {d} à {h} • Complétude de la fiche : {score} % • Mapping Épi v{v}":
-        "Generated on {d} at {h} • Record completeness: {score} % • Mapping Épi v{v}",
+    "Généré le {d} à {h} • Complétude de la fiche : {score} % • E-Mapping DRC v{v}":
+        "Generated on {d} at {h} • Record completeness: {score} % • E-Mapping DRC v{v}",
     "Lecture décisionnelle : chronologie • lieux • contacts • risque • PCI • laboratoire • actions":
         "Decision reading: chronology • places • contacts • risk • IPC • laboratory • actions",
     "TASK FORCE PRÉSIDENTIELLE EBOLA 17 - Système de Gestion de l'Incident MVE 17":

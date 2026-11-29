@@ -340,7 +340,7 @@ def svg_niveau(carte: Carte, niveau: str, province: str = "", zs: str = "", ref:
         out.append(f'<rect x="{lx}" y="{ly - 10}" width="12" height="12" rx="3" fill="{c}" fill-opacity=".9" '
                    f'stroke="#8796A6" stroke-width=".8"/><text x="{lx + 17}" y="{ly}" font-size="11.5" fill="#1F2933">{e(t)}</text>')
         lx += 30 + 6.2 * len(t)
-    src = tr("Contours : aires de santé GRID3 / CIESIN, simplifiés ; Mapping Épi")
+    src = tr("Contours : aires de santé GRID3 / CIESIN, simplifiés ; E-Mapping DRC")
     out.append(f'<text x="{width - 14}" y="24" font-size="10" text-anchor="end" fill="#5F6B7A">{e(src)}</text>')
     out.append("</svg>")
     return "".join(out)

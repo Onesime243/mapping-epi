@@ -1,4 +1,4 @@
-"""Rapprochement Mapping Épi × DHIS2 : ID du mapping retrouvé dans la liste linéaire, contacts comptés, écart.
+"""Rapprochement E-Mapping DRC × DHIS2 : ID du mapping retrouvé dans la liste linéaire, contacts comptés, écart.
 Aucun appel réseau : les réponses de l'API sont simulées."""
 import io
 import json

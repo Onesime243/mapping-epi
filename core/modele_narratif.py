@@ -28,7 +28,7 @@ from core.excel_model import CASE_SECTIONS, LISTS, TABLES
 from core.models import Case
 from core.storage import ALIAS, ESSENTIEL, _field_type, _from_cell, _to_cell
 
-MARQUEUR = "Modèle Mapping Épi"
+MARQUEUR = "Modèle E-Mapping DRC"
 VERSION = "1"
 N_COL = "N°"
 
@@ -528,7 +528,7 @@ class Lecture:
 
 
 def lire_modele(path: Path | str) -> Optional[Lecture]:
-    """Lit un narratif rempli à partir du modèle. None si le fichier n'est pas un modèle Mapping Épi."""
+    """Lit un narratif rempli à partir du modèle. None si le fichier n'est pas un modèle E-Mapping DRC."""
     tables = tables_brutes(path)
     c = Case()
     erreurs: List[str] = []

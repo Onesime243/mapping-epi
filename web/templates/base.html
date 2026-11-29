@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}Mapping Épi{% endblock %}</title>
+<title>{% block title %}E-Mapping DRC{% endblock %}</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}?v={{ app_version }}">
 {% block head %}{% endblock %}
 <script>
@@ -64,7 +64,7 @@
           <a href="{{ url_for('frequent_places', niveau='zs') }}">{{ t("Lieux fréquentés par zone de santé") }}</a>
           <a href="{{ url_for('frequent_places', niveau='as') }}">{{ t("Lieux fréquentés par aire de santé") }}</a>
           <a href="{{ url_for('analyse_goulots') }}">{{ t("Goulots de la surveillance") }}</a>
-          <a href="{{ url_for('analyse_concordance') }}">{{ t("Concordance Mapping Épi × DHIS2") }}</a>
+          <a href="{{ url_for('analyse_concordance') }}">{{ t("Concordance E-Mapping DRC × DHIS2") }}</a>
         </div>
       </div>
       {% endif %}

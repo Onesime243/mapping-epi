@@ -1,4 +1,4 @@
-"""Version web de Mapping Épi (Flask).
+"""Version web de E-Mapping DRC (Flask).
 
 - Connexion par identifiant + mot de passe (comptes créés par l'administrateur).
 - Droits selon le niveau du compte (aire, zone, province, national) : voir core/access.py.
@@ -705,7 +705,7 @@ def create_app(store: storage.Store | None = None) -> Flask:
         return render_template("actions.html", frag=RIP.html_actions(items, lambda c: url_for("editor", cid=c.id)),
                                bilan=RIP.bilan_actions(items), prov=prov, provinces=provinces, toutes=toutes)
 
-    # ------------------------------------------------ Mapping Épi 2.0 : analyses et espaces des piliers
+    # ------------------------------------------------ E-Mapping DRC 2.0 : analyses et espaces des piliers
     def cas_reels():
         return [c for c in visible_cases() if not c.exemple() and (c.code_cas or "").strip()]
 
@@ -1342,7 +1342,7 @@ def create_app(store: storage.Store | None = None) -> Flask:
                 else:
                     terrain = modele_terrain.lire(lecture) if not nom.endswith(".pptx") else None
                     if terrain is None:
-                        flash(tr("Fichier non reconnu : utilisez la fiche Word ou Excel de Mapping Épi, ou le rapport "
+                        flash(tr("Fichier non reconnu : utilisez la fiche Word ou Excel de E-Mapping DRC, ou le rapport "
                                  "d'investigation MVE (modèle terrain)."), "err")
                         return redirect(url_for("editor", cid=cid))
                     new = terrain.case

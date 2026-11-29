@@ -1,4 +1,4 @@
-"""Classeur Excel « modèle Mapping Épi » : saisie hors ligne puis import direct dans l'outil.
+"""Classeur Excel « modèle E-Mapping DRC » : saisie hors ligne puis import direct dans l'outil.
 
 Structure (les noms de feuilles et d'en-têtes sont lus par l'import : ne pas les renommer) :
     Lisez-moi      mode d'emploi, règles de saisie, légende des couleurs
@@ -359,7 +359,7 @@ def build_workbook(case: Optional[Case] = None, preview_png: Optional[Path] = No
             c = sh.cell(row=HEADER_ROW, column=i, value=label)
             c.alignment = Alignment(wrap_text=True, vertical="center", horizontal="center")
             if tip:
-                c.comment = Comment(tip, "Mapping Épi", width=220, height=60)
+                c.comment = Comment(tip, "E-Mapping DRC", width=220, height=60)
             sh.column_dimensions[get_column_letter(i)].width = width
         sh.row_dimensions[HEADER_ROW].height = 34
         items = getattr(case, LIST_ATTR[sheet])
@@ -432,7 +432,7 @@ def _readme(ws):
     ws.column_dimensions["B"].width = 34
     ws.column_dimensions["C"].width = 90
     ws.merge_cells("B1:C1")
-    ws["B1"] = "MAPPING ÉPI : modèle Excel de saisie du parcours d'un cas"
+    ws["B1"] = "E-Mapping DRC : modèle Excel de saisie du parcours d'un cas"
     ws["B1"].font = Font(bold=True, size=16, color=WHITE)
     for col in "ABC":
         ws[f"{col}1"].fill = PatternFill("solid", fgColor=NAVY)
@@ -483,7 +483,7 @@ def _readme(ws):
         ws.cell(row=r, column=3, value=desc)
         r += 1
     r += 1
-    ws.cell(row=r, column=2, value=f"Modèle généré le {datetime.now():%d/%m/%Y} par Mapping Épi").font = \
+    ws.cell(row=r, column=2, value=f"Modèle généré le {datetime.now():%d/%m/%Y} par E-Mapping DRC").font = \
         Font(italic=True, size=9, color=MUTED)
     from config import credits
     for line in (credits.INSTITUTION, credits.EQUIPE, "Pour tout contact : " + ", ".join(credits.CONTACTS)):

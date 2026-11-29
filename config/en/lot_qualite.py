@@ -1,4 +1,4 @@
-"""Mapping Épi 2.0, lot 1 : dates clés, chronologie simplifiée, cascade des contacts, DHIS2, anomalies à vérifier."""
+"""E-Mapping DRC 2.0, lot 1 : dates clés, chronologie simplifiée, cascade des contacts, DHIS2, anomalies à vérifier."""
 
 EN = {'Chronologie simplifiée': 'Simplified timeline',
  'Dates clés du cas': 'Key dates of the case',

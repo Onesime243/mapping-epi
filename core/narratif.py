@@ -799,7 +799,7 @@ def importer(path: Path | str) -> Resultat:
         if lu is not None:
             noms = {"Chronologie": "étape(s) de chronologie", "Lieux": "lieu(x)", "Contacts": "catégorie(s) de contacts",
                     "PCI": "site(s) PCI", "Laboratoire": "prélèvement(s)", "Actions": "action(s)"}
-            trouves = [f"modèle Mapping Épi reconnu, {lu.champs} champ(s) de la fiche"] + \
+            trouves = [f"modèle E-Mapping DRC reconnu, {lu.champs} champ(s) de la fiche"] + \
                       [f"{lu.tableaux[k]} {noms[k]}" for k in noms if k in lu.tableaux]
             return Resultat(lu.case, trouves, M.manquants(lu.case) + lu.erreurs)
     if Path(path).suffix.lower() == ".docx":         # modèle Word des investigateurs de terrain

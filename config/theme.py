@@ -175,7 +175,7 @@ def risk_rank(level: str) -> int:
     return RISK_LEVELS.get(level, {"rank": 0})["rank"]
 
 
-# --- Mapping Épi 2.0 : besoins du cas (statuts seulement ; vide = « Non renseigné », jamais un statut inventé)
+# --- E-Mapping DRC 2.0 : besoins du cas (statuts seulement ; vide = « Non renseigné », jamais un statut inventé)
 BESOIN_CHOICES = ["Documenté", "À vérifier", "À planifier", "Sans objet"]
 PSY_CHOICES = ["Non évalué", "Évaluation en cours", "Besoin identifié", "Soutien en cours", "Satisfait", "Référé"]
 MOTIFS_NON_VACCINATION = ["Refus", "Non joignable", "Grossesse", "Âge", "Contre-indication", "Rupture de vaccins", "Autre"]

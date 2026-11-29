@@ -12,8 +12,8 @@ EN = {
     "{n} cas, {d} décès": "{n} cases, {d} deaths",
     "dernier cas ≤ 7 j": "last case ≤ 7 days", "8 à 21 j": "8 to 21 days", "22 à 42 j": "22 to 42 days",
     "plus de 42 j": "over 42 days",
-    "Contours : aires de santé GRID3 / CIESIN, simplifiés ; Mapping Épi":
-        "Outlines: GRID3 / CIESIN health areas, simplified; Mapping Épi",
+    "Contours : aires de santé GRID3 / CIESIN, simplifiés ; E-Mapping DRC":
+        "Outlines: GRID3 / CIESIN health areas, simplified; E-Mapping DRC",
 }
 
 EN.update({

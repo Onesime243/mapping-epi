@@ -589,7 +589,7 @@ body.apercu-plein { overflow: hidden; }
 .tb-anomalies { margin-top: 14px; }
 .tb-anom-n { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin: 4px 0 10px; font-weight: 700; }
 
-/* Mapping Épi 2.0 : pages des piliers, command center, centre des actions */
+/* E-Mapping DRC 2.0 : pages des piliers, command center, centre des actions */
 .pl-note { border-left: 3px solid var(--border); background: transparent; padding: 2px 14px; margin: 0 0 14px; font-size: 14px; color: var(--muted); }
 .pl-note ul { margin: 2px 0 2px 18px; padding: 0; }
 .pl-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 8px 0 14px; }

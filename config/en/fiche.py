@@ -323,17 +323,17 @@ EN = {
     "Remplacer le contenu de cette fiche par celui du fichier ? L’état actuel reste dans l’historique des versions.":
         "Replace this record's content with the file's? The current state stays in the version history.",
     "Choisissez le fichier Word ou Excel corrigé.": "Choose the corrected Word or Excel file.",
-    "Ce fichier n'est pas une fiche Mapping Épi : utilisez le fichier téléchargé depuis cette fiche.":
-        "This file is not a Mapping Épi record: use the file downloaded from this record.",
+    "Ce fichier n'est pas une fiche E-Mapping DRC : utilisez le fichier téléchargé depuis cette fiche.":
+        "This file is not a E-Mapping DRC record: use the file downloaded from this record.",
     "Format non reconnu : fichier Word (.docx) ou Excel (.xlsx) attendu.": "Unknown format: Word (.docx) or Excel (.xlsx) file expected.",
     "Fichier réimporté, gardé en brouillon : complétez": "File re-imported, kept as a draft: complete",
     "Fiche mise à jour à partir de « {f} ». L'état précédent reste dans l'historique des versions.":
         "Record updated from \"{f}\". The previous state stays in the version history.",
     "Le rapport d'investigation MVE (modèle terrain, .doc ou .docx) est aussi accepté.":
         "The EVD investigation report (field template, .doc or .docx) is also accepted.",
-    "Fichier non reconnu : utilisez la fiche Word ou Excel de Mapping Épi, ou le rapport d'investigation MVE (modèle terrain).":
-        "File not recognised: use the Mapping Épi Word or Excel record, or the EVD investigation report (field template).",
+    "Fichier non reconnu : utilisez la fiche Word ou Excel de E-Mapping DRC, ou le rapport d'investigation MVE (modèle terrain).":
+        "File not recognised: use the E-Mapping DRC Word or Excel record, or the EVD investigation report (field template).",
     "Format non reconnu : fichier Word (.docx, .doc) ou Excel (.xlsx) attendu.": "Unknown format: Word (.docx, .doc) or Excel (.xlsx) file expected.",
-    "Formats acceptés : fiche Excel (.xlsx) ou Word (.docx) de Mapping Épi, rapport d'investigation MVE des investigateurs (modèle terrain, .doc ou .docx), PowerPoint (.pptx), ou ancien narratif libre.":
-        "Accepted formats: Mapping Épi Excel (.xlsx) or Word (.docx) record, field investigators' EVD investigation report (field template, .doc or .docx), PowerPoint (.pptx), or older free-text narrative.",
+    "Formats acceptés : fiche Excel (.xlsx) ou Word (.docx) de E-Mapping DRC, rapport d'investigation MVE des investigateurs (modèle terrain, .doc ou .docx), PowerPoint (.pptx), ou ancien narratif libre.":
+        "Accepted formats: E-Mapping DRC Excel (.xlsx) or Word (.docx) record, field investigators' EVD investigation report (field template, .doc or .docx), PowerPoint (.pptx), or older free-text narrative.",
 }

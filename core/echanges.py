@@ -50,7 +50,7 @@ def paquet_bytes(cases: List[Case], auteur: str = "", origine: str = "") -> byte
         z.writestr("manifeste.json", json.dumps({
             "format": FORMAT, "version": 1, "cree_le": datetime.now().isoformat(timespec="seconds"),
             "auteur": auteur, "origine": origine, "fiches": len(cases),
-            "note": "Fiches de cas Mapping Épi (aucun compte ni mot de passe). Importer avec le menu Données."},
+            "note": "Fiches de cas E-Mapping DRC (aucun compte ni mot de passe). Importer avec le menu Données."},
             ensure_ascii=False, indent=2))
         for c in cases:
             z.writestr(f"cas/{c.id}.json", c.model_dump_json(indent=1))
@@ -58,11 +58,11 @@ def paquet_bytes(cases: List[Case], auteur: str = "", origine: str = "") -> byte
 
 
 def lire_paquet(data: bytes) -> Tuple[List[Case], List[str]]:
-    """(fiches valides, erreurs). Refuse un fichier qui n'est pas un paquet Mapping Épi."""
+    """(fiches valides, erreurs). Refuse un fichier qui n'est pas un paquet E-Mapping DRC."""
     try:
         z = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile:
-        raise ValueError(tr("Ce fichier n'est pas un paquet de fiches (.zip) Mapping Épi."))
+        raise ValueError(tr("Ce fichier n'est pas un paquet de fiches (.zip) E-Mapping DRC."))
     with z:
         noms = z.namelist()
         if "manifeste.json" not in noms:
@@ -202,7 +202,7 @@ def liste_cas_xlsx(cases: List[Case], path: Path | str, perimetre: str = "") -> 
     wb = Workbook()
     ws = wb.active
     ws.title = tr("Liste des cas")
-    ws.append([(tr("Liste des cas Mapping Épi") + ((": " if actuelle() == "en" else " : ") + perimetre if perimetre.strip() else "")) +
+    ws.append([(tr("Liste des cas E-Mapping DRC") + ((": " if actuelle() == "en" else " : ") + perimetre if perimetre.strip() else "")) +
                trf(" · {n} cas · extraite le {quand}", n=len(cases), quand=f"{datetime.now():%d/%m/%Y %H:%M}")])
     ws["A1"].font = Font(bold=True, size=12, color="1F3A5F")
     ws.append([tr(n) for n, _w in COLONNES])
@@ -558,7 +558,7 @@ def rapport_docx(cases_perimetre: List[Case], path: Path | str, perimetre: str =
     p.add_run(trf("Périmètre : {p}", p=perimetre or tr("tous les cas")) + (trf(" · province {p}", p=province) if province else "")
               + trf(" · situation au {d} · indicateurs : {lib}", d=f"{ref:%d/%m/%Y}", lib=lib)).italic = True
     p = doc.add_paragraph(); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    r = p.add_run(tr("Généré automatiquement par Mapping Épi à partir des fiches de cas. À valider avant diffusion."))
+    r = p.add_run(tr("Généré automatiquement par E-Mapping DRC à partir des fiches de cas. À valider avant diffusion."))
     r.font.size = Pt(8.5); r.font.color.rgb = RGBColor(0x6B, 0x77, 0x85)
 
     # 1. situation générale

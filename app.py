@@ -1,4 +1,4 @@
-"""Mapping Épi : point d'entrée.
+"""E-Mapping DRC : point d'entrée.
 
 Lancement :  python app.py
 """
@@ -66,13 +66,13 @@ def _deverrouiller(store) -> bool:
         return True
     from PySide6.QtWidgets import QInputDialog, QLineEdit
     for essai in range(5):
-        mdp, ok = QInputDialog.getText(None, "Mapping Épi", "Mot de passe :" if not essai else
+        mdp, ok = QInputDialog.getText(None, "E-Mapping DRC", "Mot de passe :" if not essai else
                                        "Mot de passe incorrect. Réessayez :", QLineEdit.Password)
         if not ok:
             return False
         if SEC.verifier_mot_de_passe(store, mdp):
             return True
-    QMessageBox.warning(None, "Mapping Épi", "Trop d'essais. L'application se ferme.")
+    QMessageBox.warning(None, "E-Mapping DRC", "Trop d'essais. L'application se ferme.")
     return False
 
 
@@ -80,7 +80,8 @@ def main() -> int:
     sys.excepthook = _excepthook
     QApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
     app = QApplication(sys.argv)
-    app.setApplicationName("Mapping Épi")
+    app.setApplicationName("Mapping Epi")             # nom interne : garde le dossier des réglages
+    app.setApplicationDisplayName("E-Mapping DRC")
     app.setOrganizationName("MappingEpi")
     from PySide6.QtGui import QIcon
     icon = ROOT / "assets" / "icons" / "mapping_epi.png"

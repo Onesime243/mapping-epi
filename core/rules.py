@@ -594,7 +594,7 @@ def _mentionne_cte(e: Event) -> bool:
 
 
 def controles_qualite(case: Case) -> List[Issue]:
-    """Contrôles de la chronologie simplifiée et de la cascade des contacts (lot 1 de Mapping Épi 2.0).
+    """Contrôles de la chronologie simplifiée et de la cascade des contacts (lot 1 de E-Mapping DRC 2.0).
     Rien n'est corrigé automatiquement : chaque point est signalé pour vérification."""
     out: List[Issue] = []
     j0 = case.debut_symptomes

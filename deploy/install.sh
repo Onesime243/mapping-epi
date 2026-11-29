@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-#  Mapping Épi : installation sur un serveur Ubuntu 24.04 (Hetzner Cloud CX23)
+#  E-Mapping DRC : installation sur un serveur Ubuntu 24.04 (Hetzner Cloud CX23)
 #
 #  Une seule commande, en root, sur le serveur tout neuf :
 #    curl -fsSL https://raw.githubusercontent.com/Onesime243/mapping-epi/main/deploy/install.sh | bash
@@ -146,7 +146,7 @@ NB_COMPTES="$(sudo -u "$SVC_USER" MAPPING_EPI_DONNEES="$DATA_DIR" "$APP_DIR/.ven
 
 echo
 vert "=================================================================="
-vert "  Mapping Épi est en ligne :  https://${DOMAINE}"
+vert "  E-Mapping DRC est en ligne :  https://${DOMAINE}"
 vert "=================================================================="
 echo "  (le certificat HTTPS peut prendre une minute à être délivré)"
 echo
