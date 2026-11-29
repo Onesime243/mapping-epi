@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}{{ t("Rapport d'évaluation des KPI") }} · E-Mapping DRC{% endblock %}
+{% block content %}
+<h1>{{ t("Rapport d'évaluation des KPI") }}</h1>
+<p class="hint">{{ t("Présentation PowerPoint calculée à l'instant sur les fiches de votre périmètre : tous les KPI par pilier avec cible et statut, complétude par zone et par aire de santé, zones et aires qui font bien, recommandations. Aucun nom ni identifiant de cas.") }}</p>
+<div class="card">
+  <form method="get" id="f-kpi" class="stack"><input type="hidden" name="generer" value="1">
+    <div class="row" style="gap:14px; flex-wrap:wrap; align-items:flex-end">
+      <div><label class="f">{{ t("Du") }}</label><input type="date" name="debut" value="{{ debut.isoformat() }}" required></div>
+      <div><label class="f">{{ t("Au") }}</label><input type="date" name="fin" value="{{ fin.isoformat() }}" required></div>
+      <div><label class="f">{{ t("Province") }}</label><select name="province" onchange="this.form.zs.value=''; this.form.generer.value=''; this.form.submit()">
+        <option value="">{{ t("Toutes les provinces") }}</option>{% for p in provinces %}<option {{ 'selected' if p == province }}>{{ p }}</option>{% endfor %}</select></div>
+      <div><label class="f">{{ t("Zone de santé") }}</label><select name="zs"><option value="">{{ t("Toutes les zones") }}</option>
+        {% for z in zones %}<option {{ 'selected' if z == zs }}>{{ z }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="row" style="gap:8px; margin-top:12px; flex-wrap:wrap">
+      <span class="hint" style="margin:0">{{ t("Période rapide :") }}</span>
+      <button type="button" class="btn" data-j="7">{{ t("7 derniers jours") }}</button>
+      <button type="button" class="btn" data-j="14">{{ t("14 jours") }}</button>
+      <button type="button" class="btn" data-j="28">{{ t("28 jours") }}</button>
+      {% if premier %}<button type="button" class="btn" data-debut="{{ premier }}">{{ t("Depuis le début") }}</button>{% endif %}
+    </div>
+    <div class="row" style="gap:10px; margin-top:16px">
+      <button class="btn primary">⬇ {{ t("Générer le rapport (PowerPoint)") }}</button>
+    </div>
+  </form>
+</div>
+<div class="card" style="margin-top:14px">
+  <h2 style="margin-top:0">{{ t("KPI évalués et cibles") }}</h2>
+  <table class="table"><thead><tr><th>{{ t("Pilier") }}</th><th>{{ t("Indicateur") }}</th><th>{{ t("Cible") }}</th></tr></thead><tbody>
+  {% for k, p, lib, u in defs %}{% set c = cibles.get(k) %}<tr><td>{{ t(piliers[p]) }}</td><td>{{ t(lib) }}</td>
+    <td>{% if c %}{{ '≤' if c.sens == 'max' else '≥' }} {{ c.cible }}{{ {'%': ' %', 'j': ' j', 'h': ' h'}.get(u, '') }}{% else %}-{% endif %}</td></tr>{% endfor %}
+  </tbody></table>
+  <p class="hint">{{ t("Contenu : page de garde, synthèse, situation épidémiologique, une diapositive par pilier, complétude et qualité, complétude par zone de santé et par aire de santé (classements), champs clés par zone, zones et aires qui font bien, situation par zone, recommandations, méthode. Les cibles se règlent dans config/cibles_kpi.json.") }}</p>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const f = document.getElementById('f-kpi');
+  const iso = d => d.toISOString().slice(0, 10);
+  f.querySelectorAll('[data-j]').forEach(b => b.addEventListener('click', () => {
+    const fin = f.fin.value ? new Date(f.fin.value + 'T12:00:00') : new Date();
+    const d = new Date(fin); d.setDate(d.getDate() - (+b.dataset.j - 1));
+    f.debut.value = iso(d); f.fin.value = iso(fin);
+  }));
+  f.querySelectorAll('[data-debut]').forEach(b => b.addEventListener('click', () => {
+    f.debut.value = b.dataset.debut; f.fin.value = iso(new Date());
+  }));
+})();
+</script>
+{% endblock %}

@@ -49,6 +49,7 @@
         <div class="menu-list">
           {% for k, lib, _ic in vues_tdb %}<a href="{{ url_for('tableaux_vue', vue=k) }}">{{ '%02d' % loop.index }}. {{ t(lib) }}</a>{% endfor %}
           <a href="{{ url_for('tableau_bord') }}" class="menu-sep">{{ t("Vue d'ensemble et alertes (actuelle)") }}</a>
+          <a href="{{ url_for('rapport_kpi') }}" class="menu-sep">{{ t("Rapport d'évaluation des KPI (PowerPoint)") }}</a>
         </div>
       </div>
       {% endif %}

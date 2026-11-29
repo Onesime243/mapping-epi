@@ -7,6 +7,7 @@
 <aside>
   <div class="lab">{{ t("TABLEAUX DE BORD") }}</div>
   {% for k, lib, ic in vues_tdb %}<a class="it{{ ' on' if k == vue }}" href="{{ url_for('tableaux_vue', vue=k, **filtres_qs) }}"><span class="n">{{ '%02d' % loop.index }}</span><span class="ico" data-ico="{{ ic }}"></span><span>{{ t(lib) }}</span></a>{% endfor %}
+  <a class="it" href="{{ url_for('rapport_kpi', **filtres_qs) }}"><span class="n">PPT</span><span>{{ t("Rapport d'évaluation des KPI") }}</span></a>
   <a class="it retour" href="{{ url_for('tableau_bord') }}"><span class="n">↩</span><span>{{ t("Vue d'ensemble et alertes") }}</span></a>
   <div class="etat"><b><i></i>{{ t("Données à jour") }}</b>{{ tf("{n} fiches du périmètre · {perimetre}", n=D.n, perimetre=t(me.perimetre)) }}<br>{{ t("DHIS2 :") }} {{ dh_maj or t("non synchronisé") }}</div>
 </aside>
@@ -18,7 +19,7 @@
     <div class="f"><small>{{ t("Zone de santé") }}</small><select name="zs" onchange="this.form.submit()"><option value="">{{ t("Toutes les zones") }}</option>{% for z in zones %}<option {{ 'selected' if z == zs }}>{{ z }}</option>{% endfor %}</select></div>
     <div class="f"><small>{{ t("Du") }}</small><input type="date" name="debut" value="{{ debut.isoformat() }}"></div>
     <div class="f"><small>{{ t("Au") }}</small><input type="date" name="fin" value="{{ fin.isoformat() }}"></div>
-    <div class="sp"><a class="btn" href="{{ url_for('tableaux_vue', vue=vue) }}">{{ t("Réinitialiser") }}</a><button type="button" class="btn" onclick="window.print()">⬇ {{ t("Imprimer / PDF") }}</button><button class="btn p">↻ {{ t("Appliquer") }}</button></div>
+    <div class="sp"><a class="btn" href="{{ url_for('tableaux_vue', vue=vue) }}">{{ t("Réinitialiser") }}</a><a class="btn" href="{{ url_for('rapport_kpi', **filtres_qs) }}">⬇ {{ t("Rapport KPI (PowerPoint)") }}</a><button type="button" class="btn" onclick="window.print()">⬇ {{ t("Imprimer / PDF") }}</button><button class="btn p">↻ {{ t("Appliquer") }}</button></div>
   </form>
   <div id="tdb-vue"></div>
 </main></div></div>

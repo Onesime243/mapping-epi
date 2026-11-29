@@ -993,6 +993,40 @@ def create_app(store: storage.Store | None = None) -> Flask:
                                provinces=provinces, zones=zones, province=prov, zs=zs, debut=debut, fin=fin, filtres_qs=qs,
                                dh_maj=(dh["maj"].replace("T", " à ") if dh else ""))
 
+    @app.route("/tableau-de-bord/rapport-kpi")
+    @login_required
+    def rapport_kpi():
+        """Rapport d'évaluation des KPI (PowerPoint) : période choisie au calendrier, province et zone de santé."""
+        from core import rapport_kpi as RK
+        from core.access import _same
+        tous = [c for c in visible_cases() if not c.exemple()]
+        dates = [RK.jour(c) for c in tous if RK.jour(c)]
+        prov = request.args.get("province", "").strip()
+        zs = request.args.get("zs", "").strip()
+        provinces = sorted({c.province for c in tous if c.province}, key=pyramide.norm)
+        zones = sorted({c.zs for c in tous if c.zs and (not prov or _same(c.province, prov))}, key=pyramide.norm)
+        fin = date.today()
+        try:
+            fin = date.fromisoformat(request.args["fin"]) if request.args.get("fin") else fin
+            debut = date.fromisoformat(request.args["debut"]) if request.args.get("debut") else fin - timedelta(days=13)
+        except ValueError:
+            flash(tr("Choisissez une date de début et une date de fin."), "err")
+            return redirect(url_for("rapport_kpi"))
+        if fin < debut:
+            debut, fin = fin, debut
+        if request.args.get("generer") != "1":
+            return render_template("rapport_kpi.html", provinces=provinces, zones=zones, province=prov, zs=zs,
+                                   debut=debut, fin=fin, premier=(min(dates).isoformat() if dates else ""),
+                                   cibles=RK.cibles(), defs=RK.DEFS, piliers=dict(RK.PILIERS))
+        cas = [c for c in tous if (not prov or _same(c.province, prov)) and (not zs or _same(c.zs, zs))]
+        rap = RK.construire(cas, debut, fin, g.user.perimetre, prov, zs)
+        out = data_dir() / "exports" / f"{secrets.token_hex(6)}.pptx"
+        out.parent.mkdir(parents=True, exist_ok=True)
+        RK.rapport_pptx(rap, out)
+        lieu = "".join(ch for ch in (zs or prov) if ch.isalnum() or ch in "-_")
+        nom = f"Rapport_KPI_MVE{'_' + lieu if lieu else ''}_{debut:%Y-%m-%d}_au_{fin:%Y-%m-%d}.pptx"
+        return _send_and_delete(out, nom)
+
     @app.route("/tableau-de-bord/alerte", methods=["POST"])
     @login_required
     def tableau_bord_alerte():
