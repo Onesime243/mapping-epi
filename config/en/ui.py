@@ -5,6 +5,13 @@ EN = {
     "Cas": "Cases", "Analyses": "Analyses", "Riposte": "Response", "Données": "Data", "Utilisateurs": "Users",
     "Tutoriel": "Tutorial", "Mon compte": "My account", "Déconnexion": "Sign out", "Thème": "Theme", "Langue": "Language",
     "Menu": "Menu", "parcours thérapeutique": "care pathway",
+    # composants (décembre 2026) : menus « Télécharger le rapport », pied de page signature, tuiles de l'accueil
+    "Télécharger le rapport": "Download the report", "Réalisé par": "Produced by",
+    "Rapport d'évaluation des KPI, période et filtres actuels": "KPI assessment report, current period and filters",
+    "Imprimer cette page ou l'enregistrer en PDF": "Print this page or save it as PDF",
+    "Rapport détaillé par pilier, période et filtres actuels": "Detailed report by pillar, current period and filters",
+    "Présentation par pilier, période et filtres actuels": "Presentation by pillar, current period and filters",
+    "Cas source → cas secondaires": "Source case → secondary cases",
     "Chaînes de transmission": "Transmission chains", "Catégories des ZS, délais et incubation":
         "Health zone categories, delays and incubation",
     "Lieux fréquentés par zone de santé": "Places visited by health zone",

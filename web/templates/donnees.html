@@ -14,8 +14,8 @@
       <option value="42">{{ t("Indicateurs : 42 derniers jours") }}</option><option value="0">{{ t("Indicateurs : depuis le début") }}</option></select>
   </form>
   <div class="row" style="gap:10px; flex-wrap:wrap; margin-top:8px">
-    <button class="btn" onclick="dl('liste-cas.xlsx')">{{ t("Liste des cas (Excel)") }}</button>
-    <button class="btn" onclick="dl('rapport-situation.docx')">{{ t("Rapport de situation (Word)") }}</button>
+    <button class="btn" onclick="dl('liste-cas.xlsx')"><span class="fmt xlsx mini">XLSX</span>{{ t("Liste des cas (Excel)") }}</button>
+    <button class="btn" onclick="dl('rapport-situation.docx')"><span class="fmt docx mini">DOCX</span>{{ t("Rapport de situation (Word)") }}</button>
   </div>
   <p class="hint" style="margin-top:8px">{{ t("Liste des cas : une ligne par cas (N° EPID, lieux, dates clés, état, isolement, contacts, complétude), sans nom de patient.") }}
     {{ t("Rapport : situation générale, courbe épidémique, catégories des ZS, indicateurs clés, alertes, actions et points d'attention. À relire avant diffusion.") }}</p>
@@ -26,7 +26,7 @@
   <p class="hint">{{ t("Pour rassembler les fiches saisies sur les ordinateurs où l'application est installée : exportez un paquet, transmettez-le (clé USB, e-mail, WhatsApp), puis importez-le ici ou dans l'application de bureau (menu Riposte ▾).") }}
     {{ t("Seules les fiches de cas voyagent, jamais les comptes ni les mots de passe.") }}</p>
   <div class="row" style="gap:10px; flex-wrap:wrap">
-    <button class="btn" onclick="dl('paquet.zip')">{{ t("Exporter un paquet de fiches (.zip)") }}</button>
+    <button class="btn" onclick="dl('paquet.zip')"><span class="fmt zip mini">ZIP</span>{{ t("Exporter un paquet de fiches (.zip)") }}</button>
   </div>
   <form method="post" enctype="multipart/form-data" style="margin-top:14px" class="row">
     <input type="hidden" name="csrf" value="{{ csrf }}">

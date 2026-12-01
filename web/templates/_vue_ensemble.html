@@ -1,5 +1,7 @@
 {# ---------------------------------------------------------------- Analyse : chiffres et graphiques seulement #}
+{% from "_icons.html" import ico %}
 {% set args_vue = dict(request.args) %}
+{% set ICO_VE = {'confirmes': 'users', 'deces': 'alert', 'delai': 'clock', 'lien': 'link', 'contacts': 'people', 'pci': 'shield'} %}
 {% macro lien_focus(k) -%}{{ url_for('tableau_bord', **dict(args_vue, focus=k, onglet='traiter')) }}#ve-focus{%- endmacro %}
 <section class="tb-panneau ve" data-panneau="vue">
   <nav class="ve-allera" aria-label="{{ t('Aller à') }}">{{ t("Aller à :") }}
@@ -11,6 +13,7 @@
   <div class="ve-kpis" id="ve-indicateurs">
     {% for k in vue.kpis %}
     <a class="ve-kpi {{ k.ton }}" href="{{ lien_focus(k.cle) }}" title="{{ t('Voir les cas concernés') }}">
+      <span class="ico">{{ ico(ICO_VE.get(k.cle, 'chart'), 24) }}</span>
       <div class="kt">{{ k.titre }}</div><div class="kv">{{ k.valeur }}</div><div class="ks">{{ k.detail }}</div>
       {% if k.graphe %}<div class="kg">{{ k.graphe|safe }}</div>{% endif %}
       {% if k.bandeau %}<div class="kal {{ k.bandeau_ton }}">{{ k.bandeau }}</div>{% endif %}

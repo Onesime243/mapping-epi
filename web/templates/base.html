@@ -18,6 +18,7 @@
   }
 </script>
 </head>
+{% from "_icons.html" import ico as icone %}
 <body>
 <header class="bandeau">
   <a class="bandeau-id" href="/">
@@ -33,7 +34,7 @@
     <span class="avatar" aria-hidden="true">{{ (me.nom or me.username)[:1]|upper }}</span>
     <span class="bandeau-qui" title="{{ t(me.perimetre) }}"><b>{{ me.nom or me.username }}</b>
       <small>{% if droits.super %}{{ t("Super-administrateur") }}{% elif me.is_admin and me.niveau == "province" %}{{ t("Administrateur provincial") }}{% elif me.is_admin %}{{ t("Administrateur national") }}{% elif me.is_partenaire %}{{ t("Partenaire") }}{% else %}{{ t(me.niveau_label) }}{% endif %} · {{ t(me.perimetre) }}</small></span>
-    <a class="btn small" href="{{ url_for('logout') }}">{{ t("Déconnexion") }}</a>
+    <a class="btn small" href="{{ url_for('logout') }}">{{ icone('logout', 15) }}{{ t("Déconnexion") }}</a>
   </div>
   {% endif %}
 </header>
@@ -42,75 +43,75 @@
   <button type="button" class="nav-toggle" aria-label="{{ t('Menu') }}" onclick="this.parentNode.classList.toggle('open')">☰ {{ t("Menu") }}</button>
   <nav>
     {% if me %}
-      <a href="/" class="{{ 'on' if request.path == '/' }}">{{ t("Accueil") }}</a>
+      <a href="/" class="{{ 'on' if request.path == '/' }}">{{ icone('home', 16) }}{{ t("Accueil") }}</a>
       {% if droits.tdb %}
       <div class="menu menu-tdb">
-        <button type="button" class="menu-btn{{ ' on' if request.path.startswith('/tableau-de-bord') }}" aria-haspopup="true">{{ t("Tableau de bord") }} ▾</button>
+        <button type="button" class="menu-btn{{ ' on' if request.path.startswith('/tableau-de-bord') }}" aria-haspopup="true">{{ icone('grid', 16) }}{{ t("Tableau de bord") }} ▾</button>
         <div class="menu-list">
-          {% for k, lib, _ic in vues_tdb %}<a href="{{ url_for('tableaux_vue', vue=k) }}">{{ '%02d' % loop.index }}. {{ t(lib) }}</a>{% endfor %}
-          <a href="{{ url_for('tableau_bord') }}" class="menu-sep">{{ t("Vue d'ensemble et alertes (actuelle)") }}</a>
-          <a href="{{ url_for('rapport_kpi') }}" class="menu-sep">{{ t("Rapport d'évaluation des KPI (PowerPoint)") }}</a>
+          {% for k, lib, _ic in vues_tdb %}<a href="{{ url_for('tableaux_vue', vue=k) }}"><span class="mi">{{ icone(_ic, 16) }}</span>{{ '%02d' % loop.index }}. {{ t(lib) }}</a>{% endfor %}
+          <a href="{{ url_for('tableau_bord') }}" class="menu-sep"><span class="mi">{{ icone('activity', 16) }}</span>{{ t("Vue d'ensemble et alertes (actuelle)") }}</a>
+          <a href="{{ url_for('rapport_kpi') }}" class="menu-sep"><span class="fmt pptx">PPTX</span>{{ t("Rapport d'évaluation des KPI (PowerPoint)") }}</a>
         </div>
       </div>
       {% endif %}
-      <a href="{{ url_for('cases') }}">{{ t("Mes cas") if me.niveau == "aire" and not me.is_admin else t("Cas") }}</a>
-      <a href="{{ url_for('pci_page') }}" class="{{ 'on' if request.path.startswith('/pci') }}">{{ t("PCI") }}</a>
-      <a href="{{ url_for('surveillance_page') }}" class="{{ 'on' if request.path.startswith('/surveillance') }}">{{ t("Surveillance") }}</a>
+      <a href="{{ url_for('cases') }}" class="{{ 'on' if request.path.startswith('/cas') }}">{{ icone('clipboard', 16) }}{{ t("Mes cas") if me.niveau == "aire" and not me.is_admin else t("Cas") }}</a>
+      <a href="{{ url_for('pci_page') }}" class="{{ 'on' if request.path.startswith('/pci') }}">{{ icone('shield', 16) }}{{ t("PCI") }}</a>
+      <a href="{{ url_for('surveillance_page') }}" class="{{ 'on' if request.path.startswith('/surveillance') }}">{{ icone('users', 16) }}{{ t("Surveillance") }}</a>
       {% if droits.admin %}
       <div class="menu">
-        <button type="button" class="menu-btn" aria-haspopup="true">{{ t("Analyses") }} ▾</button>
+        <button type="button" class="menu-btn{{ ' on' if request.path.startswith('/analyse') }}" aria-haspopup="true">{{ icone('chart', 16) }}{{ t("Analyses") }} ▾</button>
         <div class="menu-list">
-          <a href="{{ url_for('chains_page') }}">{{ t("Chaînes de transmission") }}</a>
-          <a href="{{ url_for('zones_page') }}">{{ t("Catégories des ZS, délais et incubation") }}</a>
-          <a href="{{ url_for('frequent_places', niveau='zs') }}">{{ t("Lieux fréquentés par zone de santé") }}</a>
-          <a href="{{ url_for('frequent_places', niveau='as') }}">{{ t("Lieux fréquentés par aire de santé") }}</a>
-          <a href="{{ url_for('analyse_goulots') }}">{{ t("Goulots de la surveillance") }}</a>
-          <a href="{{ url_for('analyse_concordance') }}">{{ t("Concordance E-Mapping DRC × DHIS2") }}</a>
+          <a href="{{ url_for('chains_page') }}"><span class="mi">{{ icone('net', 16) }}</span>{{ t("Chaînes de transmission") }}</a>
+          <a href="{{ url_for('zones_page') }}"><span class="mi">{{ icone('layers', 16) }}</span>{{ t("Catégories des ZS, délais et incubation") }}</a>
+          <a href="{{ url_for('frequent_places', niveau='zs') }}"><span class="mi">{{ icone('map', 16) }}</span>{{ t("Lieux fréquentés par zone de santé") }}</a>
+          <a href="{{ url_for('frequent_places', niveau='as') }}"><span class="mi">{{ icone('map', 16) }}</span>{{ t("Lieux fréquentés par aire de santé") }}</a>
+          <a href="{{ url_for('analyse_goulots') }}"><span class="mi">{{ icone('funnel', 16) }}</span>{{ t("Goulots de la surveillance") }}</a>
+          <a href="{{ url_for('analyse_concordance') }}"><span class="mi">{{ icone('database', 16) }}</span>{{ t("Concordance E-Mapping DRC × DHIS2") }}</a>
         </div>
       </div>
       {% endif %}
       {% if droits.super %}
       <div class="menu">
-        <button type="button" class="menu-btn" aria-haspopup="true">{{ t("Riposte") }} ▾</button>
+        <button type="button" class="menu-btn{{ ' on' if request.path.startswith('/riposte') }}" aria-haspopup="true">{{ icone('activity', 16) }}{{ t("Riposte") }} ▾</button>
         <div class="menu-list">
-          <a href="{{ url_for('riposte_indicateurs') }}">{{ t("Indicateurs clés et courbe épidémique") }}</a>
-          <a href="{{ url_for('riposte_carte') }}">{{ t("Carte des cas") }}</a>
-          <a href="{{ url_for('riposte_actions') }}">{{ t("Suivi des actions") }}</a>
-          <a href="{{ url_for('riposte_poe') }}">{{ t("PoE / PoC et mobilité") }}</a>
-          <a href="{{ url_for('riposte_services') }}">{{ t("Services de santé essentiels") }}</a>
-          <a href="{{ url_for('riposte_psychosocial') }}">{{ t("Psychosocial (agrégats)") }}</a>
-          <a href="{{ url_for('riposte_vaccination') }}">{{ t("Vaccination des contacts") }}</a>
-          <a href="{{ url_for('riposte_reunion') }}" target="_blank" rel="noopener">{{ t("Mode réunion (diaporama)") }}</a>
+          <a href="{{ url_for('riposte_indicateurs') }}"><span class="mi">{{ icone('trending', 16) }}</span>{{ t("Indicateurs clés et courbe épidémique") }}</a>
+          <a href="{{ url_for('riposte_carte') }}"><span class="mi">{{ icone('globe', 16) }}</span>{{ t("Carte des cas") }}</a>
+          <a href="{{ url_for('riposte_actions') }}"><span class="mi">{{ icone('check-square', 16) }}</span>{{ t("Suivi des actions") }}</a>
+          <a href="{{ url_for('riposte_poe') }}"><span class="mi">{{ icone('truck', 16) }}</span>{{ t("PoE / PoC et mobilité") }}</a>
+          <a href="{{ url_for('riposte_services') }}"><span class="mi">{{ icone('hospital', 16) }}</span>{{ t("Services de santé essentiels") }}</a>
+          <a href="{{ url_for('riposte_psychosocial') }}"><span class="mi">{{ icone('heart', 16) }}</span>{{ t("Psychosocial (agrégats)") }}</a>
+          <a href="{{ url_for('riposte_vaccination') }}"><span class="mi">{{ icone('droplet', 16) }}</span>{{ t("Vaccination des contacts") }}</a>
+          <a href="{{ url_for('riposte_reunion') }}" target="_blank" rel="noopener"><span class="mi">{{ icone('presentation', 16) }}</span>{{ t("Mode réunion (diaporama)") }}</a>
         </div>
       </div>
-      <a href="{{ url_for('rapports_page') }}">{{ t("Rapports") }}</a>
+      <a href="{{ url_for('rapports_page') }}" class="{{ 'on' if request.path.startswith('/rapports') }}">{{ icone('download', 16) }}{{ t("Rapports") }}</a>
       {% endif %}
       {% if droits.admin %}
       <div class="menu">
-        <button type="button" class="menu-btn" aria-haspopup="true">{{ t("Données") }} ▾</button>
+        <button type="button" class="menu-btn{{ ' on' if request.path.startswith('/donnees') }}" aria-haspopup="true">{{ icone('database', 16) }}{{ t("Données") }} ▾</button>
         <div class="menu-list">
-          <a href="{{ url_for('donnees_export', quoi='liste-cas.xlsx', apercu=1) }}">{{ t("Liste des cas (Excel)") }}</a>
-          {% if droits.super %}<a href="{{ url_for('donnees_export', quoi='rapport-situation.docx', apercu=1) }}">{{ t("Rapport de situation (Word)") }}</a>{% endif %}
-          <a href="{{ url_for('donnees_page') }}">{{ t("Échanger des fiches (paquet hors ligne)") }}</a>
-          <a href="{{ url_for('donnees_doublons') }}">{{ t("Doublons possibles") }}</a>
-          {% if droits.tdb %}<a href="{{ url_for('tableau_bord') }}?onglet=qualite">{{ t("Qualité des données") }}</a>{% endif %}
+          <a href="{{ url_for('donnees_export', quoi='liste-cas.xlsx', apercu=1) }}"><span class="fmt xlsx">XLSX</span>{{ t("Liste des cas (Excel)") }}</a>
+          {% if droits.super %}<a href="{{ url_for('donnees_export', quoi='rapport-situation.docx', apercu=1) }}"><span class="fmt docx">DOCX</span>{{ t("Rapport de situation (Word)") }}</a>{% endif %}
+          <a href="{{ url_for('donnees_page') }}"><span class="mi">{{ icone('box', 16) }}</span>{{ t("Échanger des fiches (paquet hors ligne)") }}</a>
+          <a href="{{ url_for('donnees_doublons') }}"><span class="mi">{{ icone('copy', 16) }}</span>{{ t("Doublons possibles") }}</a>
+          {% if droits.tdb %}<a href="{{ url_for('tableau_bord') }}?onglet=qualite"><span class="mi">{{ icone('check-square', 16) }}</span>{{ t("Qualité des données") }}</a>{% endif %}
         </div>
       </div>
       {% endif %}
       {% if (me.is_admin or me.niveau == "national") and not droits.partenaire %}
-      <a href="{{ url_for('users_admin') }}">{{ t("Utilisateurs") }}</a>
+      <a href="{{ url_for('users_admin') }}" class="{{ 'on' if request.path.startswith('/utilisateurs') }}">{{ icone('users', 16) }}{{ t("Utilisateurs") }}</a>
       {% endif %}
-      {% if not droits.partenaire %}<a class="push" href="/tutoriel/" target="_blank" rel="noopener">{{ t("Tutoriel") }}</a>{% endif %}
-      <a {% if droits.partenaire %}class="push" {% endif %}href="{{ url_for('account') }}">{{ t("Mon compte") }}</a>
-      <a class="nav-deco" href="{{ url_for('logout') }}">{{ t("Déconnexion") }}</a>
+      {% if not droits.partenaire %}<a class="push" href="/tutoriel/" target="_blank" rel="noopener">{{ icone('book', 16) }}{{ t("Tutoriel") }}</a>{% endif %}
+      <a {% if droits.partenaire %}class="push" {% elif request.path.startswith('/mon-compte') %}class="on" {% endif %}href="{{ url_for('account') }}">{{ icone('user', 16) }}{{ t("Mon compte") }}</a>
+      <a class="nav-deco" href="{{ url_for('logout') }}">{{ icone('logout', 16) }}{{ t("Déconnexion") }}</a>
     {% endif %}
     <div class="menu{% if not me %} push{% endif %}">
-      <button type="button" class="menu-btn" aria-haspopup="true" title="{{ t('Langue') }}">{{ lang|upper }} ▾</button>
-      <div class="menu-list">
-        {% for code, nom in langues.items() %}<a href="{{ url_for('choisir_langue', code=code) }}">{{ nom }}{% if code == lang %} ✓{% endif %}</a>{% endfor %}
+      <button type="button" class="menu-btn" aria-haspopup="true" title="{{ t('Langue') }}">{{ icone('language', 16) }}{{ lang|upper }} ▾</button>
+      <div class="menu-list menu-langue">
+        {% for code, nom in langues.items() %}<a href="{{ url_for('choisir_langue', code=code) }}"><span class="mi">{{ code|upper }}</span>{{ nom }}{% if code == lang %} ✓{% endif %}</a>{% endfor %}
       </div>
     </div>
-    <button type="button" onclick="toggleTheme()" title="{{ t('Mode clair / sombre') }}" aria-label="{{ t('Changer de thème') }}">◐ {{ t("Thème") }}</button>
+    <button type="button" onclick="toggleTheme()" title="{{ t('Mode clair / sombre') }}" aria-label="{{ t('Changer de thème') }}">{{ icone('moon', 16) }}{{ t("Thème") }}</button>
   </nav>
 </header>
 <main class="{% block mainclass %}{% endblock %}">
@@ -119,11 +120,19 @@
   {% endwith %}
   {% block content %}{% endblock %}
 </main>
-<footer class="credits">
-  {{ t(credits.INSTITUTION) }} · {{ t(credits.EQUIPE) }} · {{ t("Pour tout contact :") }}
-  {% for m in credits.CONTACTS %}<a href="mailto:{{ m }}">{{ m }}</a>{% if not loop.last %}, {% endif %}{% endfor %}
-  · <a href="https://github.com/Onesime243/mapping-epi/blob/main/LICENSE" target="_blank" rel="noopener">{{ t(credits.LICENCE) }}</a>
-</footer>
+<footer class="signature credits"><div class="wrap">
+  <div class="pied-bloc"><img src="{{ url_for('static', filename='sceau_presidence.png') }}" alt=""><div><b>{{ t(credits.BANDEAU_SUR) }}</b><span>{{ t(credits.BANDEAU_TITRE) }} · {{ t(credits.INSTITUTION) }}</span></div></div>
+  <div class="pied-auteur"><span class="pied-label">{{ t("Réalisé par") }}</span><b>{{ t(credits.EQUIPE)|replace('Équipe de développement : ', '')|replace('Development team: ', '') }}</b><br>
+    {{ t("Pour tout contact :") }} {% for m in credits.CONTACTS %}<a href="mailto:{{ m }}">{{ m }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</div>
+  <div class="pied-note"><a href="https://github.com/Onesime243/mapping-epi/blob/main/LICENSE" target="_blank" rel="noopener">{{ t(credits.LICENCE) }}</a><br>E-Mapping DRC v{{ app_version.split('-')[0] }}</div>
+</div></footer>
+<script>
+  // menus « Télécharger le rapport » (details.menu-rapport) : fermeture au clic en dehors et à la touche Échap
+  document.addEventListener('click', function (e) {
+    document.querySelectorAll('details.menu-rapport[open]').forEach(function (d) { if (!d.contains(e.target)) d.removeAttribute('open'); });
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') document.querySelectorAll('details.menu-rapport[open]').forEach(function (d) { d.removeAttribute('open'); }); });
+</script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

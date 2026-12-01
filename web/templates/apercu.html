@@ -1,11 +1,12 @@
 {% extends "base.html" %}
+{% from "_icons.html" import ico %}
 {% block title %}{{ t("Aperçu") }} · {{ nom }} · E-Mapping DRC{% endblock %}
 {% block content %}
 <div class="row ap-tete" style="justify-content:space-between; margin-bottom:12px">
   <div><a class="muted" href="{{ retour }}">← {{ t("Retour") }}</a>
     <h1 style="margin:2px 0 0">{{ t("Aperçu avant téléchargement") }}</h1>
     <div class="muted" style="font-size:14px">{{ nom }}</div></div>
-  <a class="btn primary" href="{{ lien }}">⬇ {{ t("Télécharger le fichier") }}</a>
+  <a class="btn primary" href="{{ lien }}"><span class="fmt {{ A.type }} mini">{{ A.type|upper }}</span>{{ t("Télécharger le fichier") }}</a>
 </div>
 {% if A.type == "xlsx" %}
   <div class="ap-onglets" role="tablist">{% for f in A.feuilles %}<button type="button" class="{{ 'on' if loop.first }}" data-f="{{ loop.index0 }}">{{ f.nom }} <span>{{ f.n }}</span></button>{% endfor %}</div>
@@ -36,7 +37,7 @@
       {% for tx in d.textes %}<p>{{ tx }}</p>{% endfor %}
     </section>{% endfor %}</div>
 {% endif %}
-<div class="row" style="justify-content:flex-end; margin-top:14px"><a class="btn primary" href="{{ lien }}">⬇ {{ t("Télécharger le fichier") }}</a></div>
+<div class="row" style="justify-content:flex-end; margin-top:14px"><a class="btn primary" href="{{ lien }}"><span class="fmt {{ A.type }} mini">{{ A.type|upper }}</span>{{ t("Télécharger le fichier") }}</a></div>
 {% endblock %}
 {% block scripts %}
 <script>

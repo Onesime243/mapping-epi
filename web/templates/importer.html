@@ -16,9 +16,9 @@
   <div class="import-modeles">
     <b>{{ t("Pas encore de fichier ? Téléchargez un modèle vierge :") }}</b>
     <div class="row" style="margin-top:8px">
-      <a class="btn small" href="{{ url_for('excel_model') }}">{{ t("Modèle Excel") }}</a>
-      <a class="btn small" href="{{ url_for('word_model') }}">{{ t("Modèle Word") }}</a>
-      <a class="btn small" href="{{ url_for('pptx_model') }}">{{ t("Modèle PowerPoint") }}</a>
+      <a class="btn small" href="{{ url_for('excel_model') }}"><span class="fmt xlsx mini">XLSX</span>{{ t("Modèle Excel") }}</a>
+      <a class="btn small" href="{{ url_for('word_model') }}"><span class="fmt docx mini">DOCX</span>{{ t("Modèle Word") }}</a>
+      <a class="btn small" href="{{ url_for('pptx_model') }}"><span class="fmt pptx mini">PPTX</span>{{ t("Modèle PowerPoint") }}</a>
     </div>
   </div>
 </div>

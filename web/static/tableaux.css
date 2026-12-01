@@ -143,3 +143,58 @@ main.tdb2-main { max-width: none; padding: 0; }
   .tdb2 table.t { display: block; overflow-x: auto; }
 }
 @media print { .tdb2 aside, .tdb2 .filters { display: none; } .tdb2 .wrap { grid-template-columns: 1fr; } .tdb2 .kcard, .tdb2 .card { break-inside: avoid; } }
+
+/* ---------- Composants (décembre 2026) : même mise en forme que EpiReady, menu latéral blanc et palette conservés ---------- */
+.tdb2 { --line: #E1E7EF; --rayon: 16px; --acc2: #3F8FD8; --shadow: 0 1px 2px rgba(20,40,70,.06), 0 8px 22px rgba(20,40,70,.08); --shadow2: 0 2px 4px rgba(20,40,70,.08), 0 14px 32px rgba(20,40,70,.14); }
+.tdb2 aside .it { border-radius: 10px; transition: background .15s; }
+.tdb2 aside .it.on { background: linear-gradient(90deg, var(--acc), var(--acc2)); color: #fff; box-shadow: 0 4px 14px rgba(31,95,168,.3); }
+.tdb2 aside .it.on .n { color: #fff; } .tdb2 aside .it.on svg { stroke: #fff; }
+.tdb2 aside .it.retour { border-radius: 0 0 10px 10px; }
+.tdb2 aside .etat { border-radius: 12px; }
+.tdb2 aside .etat i { box-shadow: 0 0 0 3px rgba(30,142,62,.2); }
+.tdb2 .head .ico { border-radius: 14px; background: linear-gradient(135deg, var(--acc), var(--acc2)); box-shadow: 0 6px 16px rgba(31,95,168,.3); width: 48px; height: 48px; }
+.tdb2 .head .ico svg { stroke: #fff; }
+.tdb2 .badge { border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; }
+.tdb2 .badge.ok { background: #E6F4EA; border-color: #BFE6D4; color: #17692F; }
+.tdb2 .badge.ok::before { margin-right: 0; box-shadow: 0 0 0 3px rgba(30,142,62,.2); }
+.tdb2 .filters { border-radius: 14px; box-shadow: var(--shadow); }
+.tdb2 .filters .f small { font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; color: var(--ink2); }
+.tdb2 .filters select, .tdb2 .filters input { border-radius: 9px; border-color: #D5DEEA; }
+.tdb2 .btn { border-radius: 9px; box-shadow: 0 1px 2px rgba(20,40,70,.08); transition: filter .15s, transform .15s, border-color .15s; }
+.tdb2 .btn:hover { transform: translateY(-1px); border-color: var(--acc); background: #fff; }
+.tdb2 .btn.p { background: linear-gradient(180deg, #2B74C4, var(--acc)); border: 0; box-shadow: 0 1px 2px rgba(0,0,0,.15), 0 4px 12px rgba(31,95,168,.3); }
+.tdb2 .btn.p:hover { background: linear-gradient(180deg, #2B74C4, var(--acc)); filter: brightness(1.07); }
+.tdb2 .vide { border-radius: 14px; }
+/* cartes : 16 px, ombre douce, carré dégradé devant le titre (sauf si le titre porte déjà une icône) */
+.tdb2 .card { border-radius: var(--rayon); box-shadow: var(--shadow); animation: monter .45s cubic-bezier(.2,.7,.2,1) both; }
+.tdb2 .card h3::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 3px; background: linear-gradient(135deg, var(--acc), var(--acc2)); }
+.tdb2 .card h3:has(> svg)::before { display: none; }
+.tdb2 .card > h3:first-child:not(:has(+ .q)) { padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--line); }
+.tdb2 .card .q { margin-top: 4px; }
+/* chiffres clés : icône ronde colorée, grand chiffre, libellé dessous, liseré bas selon l'état, point repère */
+.tdb2 .kcard { position: relative; overflow: hidden; align-items: center; text-align: center; gap: 2px; min-height: 168px; padding: 20px 14px 14px; border: 1px solid var(--line); border-bottom: 3px solid var(--acc);
+  border-left: 1px solid var(--line); border-radius: var(--rayon); box-shadow: var(--shadow); animation: monter .45s cubic-bezier(.2,.7,.2,1) both; }
+.tdb2 .kcard::after { content: ""; position: absolute; top: 12px; right: 12px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--acc2); background: radial-gradient(circle, var(--acc2) 0 2.5px, transparent 3px); }
+.tdb2 .kcard .ico { order: -1; flex: none; width: 54px; height: 54px; border-radius: 50%; margin: 0 auto 10px; display: grid; place-items: center; background: var(--acc-soft); color: var(--acc); box-shadow: inset 0 0 0 1px rgba(31,95,168,.12); }
+.tdb2 .kcard .kt { order: 2; flex-direction: column; justify-content: center; font-size: 12.5px; font-weight: 500; color: var(--ink2); margin-top: 5px; max-width: 230px; }
+.tdb2 .kcard .kb { order: 1; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; }
+.tdb2 .kcard .kch { display: flex; justify-content: center; }
+.tdb2 .kcard .v { font-size: 30px; font-weight: 800; letter-spacing: -.02em; }
+.tdb2 .kcard .s { order: 3; width: 100%; max-width: 230px; margin-top: 8px; padding-top: 8px; font-size: 11.5px; }
+.tdb2 .kcard.b { border-left-color: var(--line); }
+.tdb2 .kcard.g { border-left-color: var(--line); border-bottom-color: var(--good); } .tdb2 .kcard.g::after { border-color: var(--good); background: radial-gradient(circle, var(--good) 0 2.5px, transparent 3px); }
+.tdb2 .kcard.g .ico { background: #E6F4EA; color: var(--good); box-shadow: inset 0 0 0 1px rgba(30,142,62,.18); } .tdb2 .kcard.g .v { color: var(--good); }
+.tdb2 .kcard.a { border-left-color: var(--line); border-bottom-color: var(--warn); } .tdb2 .kcard.a::after { border-color: var(--warn); background: radial-gradient(circle, var(--warn) 0 2.5px, transparent 3px); }
+.tdb2 .kcard.a .ico { background: #FFF4E0; color: #B7791F; box-shadow: inset 0 0 0 1px rgba(227,160,8,.2); } .tdb2 .kcard.a .v { color: #B7791F; }
+.tdb2 .kcard.r { border-left-color: var(--line); border-bottom-color: var(--crit); } .tdb2 .kcard.r::after { border-color: var(--crit); background: radial-gradient(circle, var(--crit) 0 2.5px, transparent 3px); }
+.tdb2 .kcard.r .ico { background: #FCEAEA; color: var(--crit); box-shadow: inset 0 0 0 1px rgba(198,40,40,.18); } .tdb2 .kcard.r .v { color: var(--crit); }
+.tdb2 .kc .kcard:nth-child(2) { animation-delay: .04s; } .tdb2 .kc .kcard:nth-child(3) { animation-delay: .08s; } .tdb2 .kc .kcard:nth-child(4) { animation-delay: .12s; }
+/* tableaux, signaux, flux */
+.tdb2 table.t th { text-transform: uppercase; letter-spacing: .04em; font-size: 11px; color: var(--ink2); }
+.tdb2 table.t tr:hover td { background: var(--soft); }
+.tdb2 .sig { border-radius: 10px; } .tdb2 .sig .ic { border-radius: 8px; width: 30px; height: 30px; }
+.tdb2 .flow .st { border-radius: 12px; }
+.tdb2 .note-src { margin-top: 16px; }
+@media (max-width: 1280px) { .tdb2 .kc { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .tdb2 .kcard { min-height: 150px; padding: 16px 10px; } .tdb2 .kcard .ico { width: 46px; height: 46px; } .tdb2 .kcard .v { font-size: 24px; } }
+@media print { .tdb2 .kcard, .tdb2 .card { box-shadow: none; } }

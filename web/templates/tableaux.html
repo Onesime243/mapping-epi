@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icons.html" import ico as ic %}
 {% block title %}{{ t(titre) }} · {{ t("Tableau de bord") }} · E-Mapping DRC{% endblock %}
 {% block mainclass %}tdb2-main{% endblock %}
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='tableaux.css') }}?v={{ app_version }}">{% endblock %}
@@ -7,8 +8,8 @@
 <aside>
   <div class="lab">{{ t("TABLEAUX DE BORD") }}</div>
   {% for k, lib, ic in vues_tdb %}<a class="it{{ ' on' if k == vue }}" href="{{ url_for('tableaux_vue', vue=k, **filtres_qs) }}"><span class="n">{{ '%02d' % loop.index }}</span><span class="ico" data-ico="{{ ic }}"></span><span>{{ t(lib) }}</span></a>{% endfor %}
-  <a class="it" href="{{ url_for('rapport_kpi', **filtres_qs) }}"><span class="n">PPT</span><span>{{ t("Rapport d'évaluation des KPI") }}</span></a>
-  <a class="it retour" href="{{ url_for('tableau_bord') }}"><span class="n">↩</span><span>{{ t("Vue d'ensemble et alertes") }}</span></a>
+  <a class="it" href="{{ url_for('rapport_kpi', **filtres_qs) }}"><span class="n">PPT</span><span class="ico">{{ ic('presentation', 18) }}</span><span>{{ t("Rapport d'évaluation des KPI") }}</span></a>
+  <a class="it retour" href="{{ url_for('tableau_bord') }}"><span class="n">↩</span><span class="ico">{{ ic('activity', 18) }}</span><span>{{ t("Vue d'ensemble et alertes") }}</span></a>
   <div class="etat"><b><i></i>{{ t("Données à jour") }}</b>{{ tf("{n} fiches du périmètre · {perimetre}", n=D.n, perimetre=t(me.perimetre)) }}<br>{{ t("DHIS2 :") }} {{ dh_maj or t("non synchronisé") }}</div>
 </aside>
 <main>
@@ -19,7 +20,13 @@
     <div class="f"><small>{{ t("Zone de santé") }}</small><select name="zs" onchange="this.form.submit()"><option value="">{{ t("Toutes les zones") }}</option>{% for z in zones %}<option {{ 'selected' if z == zs }}>{{ z }}</option>{% endfor %}</select></div>
     <div class="f"><small>{{ t("Du") }}</small><input type="date" name="debut" value="{{ debut.isoformat() }}"></div>
     <div class="f"><small>{{ t("Au") }}</small><input type="date" name="fin" value="{{ fin.isoformat() }}"></div>
-    <div class="sp"><a class="btn" href="{{ url_for('tableaux_vue', vue=vue) }}">{{ t("Réinitialiser") }}</a><a class="btn" href="{{ url_for('rapport_kpi', **filtres_qs) }}">⬇ {{ t("Rapport KPI (PowerPoint)") }}</a><button type="button" class="btn" onclick="window.print()">⬇ {{ t("Imprimer / PDF") }}</button><button class="btn p">↻ {{ t("Appliquer") }}</button></div>
+    <div class="sp"><a class="btn" href="{{ url_for('tableaux_vue', vue=vue) }}">{{ t("Réinitialiser") }}</a>
+      <details class="menu-rapport"><summary class="btn">{{ ic('download', 16) }}{{ t("Télécharger le rapport") }}<span class="chevron"></span></summary>
+        <div class="menu-rapport-liste">
+          <a href="{{ url_for('rapport_kpi', **filtres_qs) }}"><span class="fmt pptx">PPTX</span><span><b>{{ t("Rapport KPI (PowerPoint)") }}</b><small>{{ t("Rapport d'évaluation des KPI, période et filtres actuels") }}</small></span></a>
+          <button type="button" onclick="window.print()"><span class="fmt pdf">PDF</span><span><b>{{ t("Imprimer / PDF") }}</b><small>{{ t("Imprimer cette page ou l'enregistrer en PDF") }}</small></span></button>
+        </div></details>
+      <button class="btn p">↻ {{ t("Appliquer") }}</button></div>
   </form>
   <div id="tdb-vue"></div>
 </main></div></div>

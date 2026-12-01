@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icons.html" import ico %}
 {% block title %}{{ t("Tableau de bord") }} · E-Mapping DRC{% endblock %}
 {% block mainclass %}tb-main{% endblock %}
 {% block content %}
@@ -9,9 +10,12 @@
     <div class="ve-sous">{{ tf("Cas notifiés du {d} au {f}", d=tb.debut.strftime("%d/%m/%Y"), f=tb.fin.strftime("%d/%m/%Y")) }} · {{ vue.n }} {{ t("cas") }}
       · {{ tf("{n} cas au total dans le périmètre", n=tb.n_total) }} · {{ tf("mise à jour {d}", d=maintenant.strftime("%d/%m/%Y %H:%M")) }}</div>
   </div>
-  <div class="ve-comp {{ 'ok' if vue.completude is not none and vue.completude >= VE.CIBLE_COMPLETUDE else 'bas' }}">
-    {{ t("Complétude des données") }} : <b>{{ vue.completude|round|int if vue.completude is not none else "?" }} %</b>
-    <small>{{ tf("cible ≥ {c} %", c=VE.CIBLE_COMPLETUDE) }}</small>
+  {% set comp_ok = vue.completude is not none and vue.completude >= VE.CIBLE_COMPLETUDE %}
+  <div class="ve-prog {{ 'ok' if comp_ok else 'bas' }}">
+    <span class="prog-label">{{ t("Complétude des données") }}</span>
+    <b>{{ vue.completude|round|int if vue.completude is not none else "?" }} %</b>
+    <div class="prog-barre"><i style="width:{{ (vue.completude|round|int) if vue.completude is not none else 0 }}%"></i></div>
+    <span class="prog-encadre">{{ ico('check-circle' if comp_ok else 'alert', 14) }}{{ tf("cible ≥ {c} %", c=VE.CIBLE_COMPLETUDE) }}</span>
   </div>
 </div>
 
@@ -39,8 +43,11 @@
   <div class="tb-boutons">
     <button class="btn small primary" type="submit">{{ t("Appliquer") }}</button>
     <a class="btn small" href="{{ url_for('tableau_bord') }}">{{ t("Réinitialiser") }}</a>
-    {% if droits.super %}<a class="btn small" href="{{ url_for('rapports_generer') }}?{{ qs }}{% for k, _n in piliers_rapport %}&pilier={{ k }}{% endfor %}&format=docx&apercu=1">{{ t("Rapport Word") }}</a>
-    <a class="btn small" href="{{ url_for('rapports_generer') }}?{{ qs }}{% for k, _n in piliers_rapport %}&pilier={{ k }}{% endfor %}&format=pptx&apercu=1">PowerPoint</a>{% endif %}
+    {% if droits.super %}<details class="menu-rapport"><summary class="btn small">{{ ico('download', 15) }}{{ t("Télécharger le rapport") }}<span class="chevron"></span></summary>
+      <div class="menu-rapport-liste">
+        <a href="{{ url_for('rapports_generer') }}?{{ qs }}{% for k, _n in piliers_rapport %}&pilier={{ k }}{% endfor %}&format=docx&apercu=1"><span class="fmt docx">DOCX</span><span><b>{{ t("Rapport Word") }}</b><small>{{ t("Rapport détaillé par pilier, période et filtres actuels") }}</small></span></a>
+        <a href="{{ url_for('rapports_generer') }}?{{ qs }}{% for k, _n in piliers_rapport %}&pilier={{ k }}{% endfor %}&format=pptx&apercu=1"><span class="fmt pptx">PPTX</span><span><b>PowerPoint</b><small>{{ t("Présentation par pilier, période et filtres actuels") }}</small></span></a>
+      </div></details>{% endif %}
   </div>
 </form>
 
@@ -58,6 +65,7 @@
   <div class="tb-kpis">
     {% for k in tb.tuiles %}
     <button type="button" class="tb-kpi" data-aller="{{ k.onglet }}" title="{{ t('Voir le détail') }}">
+      <span class="ico">{{ ico({'qualite': 'check-square', 'actions': 'clipboard', 'transmission': 'clock', 'contacts': 'shield'}.get(k.onglet, 'chart'), 24) }}</span>
       <span class="n">{{ t(k.titre) }}</span><span class="src">{{ t(k.axes) }}</span>
       <span class="tb-kpi-ligne"><span class="v">{{ k.valeur }}</span>{% if k.serie %}<span class="tb-spark">{{ TB.sparkline(k.serie, k.seuil)|safe }}</span>{% endif %}</span>
       {% if k.serie_txt %}<span class="tb-trend {{ k.serie_ton }}">{{ t(k.serie_txt) }}</span>{% endif %}
@@ -87,7 +95,7 @@
 
   <div class="card" style="margin-top:14px">
     <div class="tb-ligne"><div><h3>{{ t("Cas du périmètre") }}</h3><p class="hint">{{ t("Cliquez sur un cas pour ouvrir son mapping · cliquez sur un titre de colonne pour trier") }}</p></div>
-      <a class="btn small" style="margin-left:auto" href="{{ url_for('donnees_export', quoi='liste-cas.xlsx') }}">{{ t("Liste des cas (Excel)") }}</a></div>
+      <a class="btn small" style="margin-left:auto" href="{{ url_for('donnees_export', quoi='liste-cas.xlsx') }}"><span class="fmt xlsx mini">XLSX</span>{{ t("Liste des cas (Excel)") }}</a></div>
     {% if tb.cas %}
     <div class="tb-defil"><table class="list tb-table tri">
       <thead><tr><th>{{ t("ID cas") }}</th><th>{{ t("ZS (province)") }}</th><th>{{ t("Notification") }}</th><th>{{ t("Complétude") }}</th><th>{{ t("Délai sympt. → conf.") }}</th>

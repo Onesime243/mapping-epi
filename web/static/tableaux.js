@@ -179,7 +179,7 @@ const I = {
   truck: 'M1 4h14v12H1zM15 9h4l4 4v3h-8M5 19a2 2 0 100-4 2 2 0 000 4zM19 19a2 2 0 100-4 2 2 0 000 4z', drop: 'M12 2s7 7.5 7 13a7 7 0 01-14 0c0-5.5 7-13 7-13z',
   pin: 'M12 22s7-6.5 7-12a7 7 0 10-14 0c0 5.5 7 12 7 12zM12 12a2 2 0 100-4 2 2 0 000 4z', virus: 'M12 17a5 5 0 100-10 5 5 0 000 10zM12 2v5M12 17v5M2 12h5M17 12h5M5 5l3.5 3.5M15.5 15.5L19 19M19 5l-3.5 3.5M8.5 15.5L5 19',
   target: 'M12 22a10 10 0 100-20 10 10 0 000 20zM12 18a6 6 0 100-12 6 6 0 000 12zM12 14a2 2 0 100-4 2 2 0 000 4z', file: 'M14 2H6v20h12V6l-4-4zM14 2v4h4M9 13h6M9 17h6'};
-const ico = (k, c = '#1F5FA8', s = 22, sw = 2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"><path d="${I[k]}"/></svg>`;
+const ico = (k, c = '#1F5FA8', s = 22, sw = 1.8) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round"><path d="${I[k]}"/></svg>`;
 const K = D.kpi, n = D.n;
 const p1 = (a, b) => b ? (Math.round(1000 * a / b) / 10).toString().replace('.', ',') : 'ND';
 const pc = (a, b) => b ? p1(a, b) + ' %' : 'ND';                                   // pourcentage, ND si dénominateur nul
@@ -194,7 +194,8 @@ const MENU = [['strat', 'Vue stratégique', 'grid'], ['couv', 'Couverture des ma
 // ------------------------------------------------------------------ composants supplémentaires
 function kc(cls, icon, col, t, v, u, chipc, chipt, s, extra = '') {
   if (v === 'ND' && u && !String(u).startsWith('/')) u = '';                     // pas d'unité derrière ND
-  return `<div class="kcard ${cls}"><div class="kt"><span class="ic">${ico(icon, col, 16)}</span><span>${t}</span></div>
+  // tuile KPI : icône ronde colorée selon l'état (classe b / g / a / r), grand chiffre, libellé dessous, note en bas
+  return `<div class="kcard ${cls}"><span class="ico">${ico(icon, 'currentColor', 24)}</span><div class="kt"><span>${t}</span></div>
     <div class="kb"><div><div class="v">${v}${u ? `<small>${u}</small>` : ''}</div>${chipt ? `<div class="kch"><span class="ch ${chipc}">${chipt}</span></div>` : ''}</div>${extra}</div>
     <div class="s">${s}</div></div>`;
 }

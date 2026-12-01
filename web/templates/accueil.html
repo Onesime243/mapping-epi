@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_icons.html" import ico %}
 {% block title %}{{ t("Accueil") }} · E-Mapping DRC{% endblock %}
 {% block content %}
 <div class="accueil">
@@ -12,24 +13,24 @@
   </section>
   {% if droits.partenaire %}
   <div class="tuiles">
-    <a class="tuile primaire" href="{{ url_for('cases') }}"><span class="ic">☰</span>{{ t("Voir les cas") }}
-      <small>{{ n_cas }} {{ t("enregistrés" if n_cas > 1 else "enregistré") }} · {{ t("toutes les provinces") }}</small></a>
+    <a class="tuile primaire" href="{{ url_for('cases') }}"><span class="ic">{{ ico('list', 20) }}</span><div><b>{{ t("Voir les cas") }}</b>
+      <small>{{ n_cas }} {{ t("enregistrés" if n_cas > 1 else "enregistré") }} · {{ t("toutes les provinces") }}</small></div></a>
   </div>
   <p class="muted" style="margin-top:12px">{{ t("Compte partenaire : consultation des fiches, des visuels (mapping, réseau de contacts, carte du parcours, multi-cas, chaînes de transmission) et téléchargement des images, PDF et PowerPoint.") }}</p>
   {% else %}
   <div class="tuiles">
     <form method="post" action="{{ url_for('new_case') }}"><input type="hidden" name="csrf" value="{{ csrf }}">
-      <button class="tuile primaire"><span class="ic">＋</span>{{ t("Nouveau cas") }}</button></form>
-    <a class="tuile" href="{{ url_for('import_case') }}"><span class="ic">⇪</span>{{ t("Importer une fiche") }}<small>{{ t("Word ou Excel déjà rempli") }}</small></a>
-    <a class="tuile" href="{{ url_for('cases') }}"><span class="ic">☰</span>{{ t("Voir mes cas") if me.niveau == "aire" and not me.is_admin else t("Voir les cas") }}
-      <small>{{ n_cas }} {{ t("enregistrés" if n_cas > 1 else "enregistré") }}{% if n_brouillons %} · {{ n_brouillons }} {{ t("brouillons" if n_brouillons > 1 else "brouillon") }}{% endif %}</small></a>
-    {% if droits.admin %}<a class="tuile" href="{{ url_for('chains_page') }}"><span class="ic">⤳</span>{{ t("Chaînes de transmission") }}</a>
-    {% else %}<span class="tuile vt-off" title="{{ t('Réservé aux administrateurs') }}"><span class="ic">⤳</span>{{ t("Chaînes de transmission") }}<small>{{ t("réservé aux administrateurs") }}</small></span>{% endif %}
+      <button class="tuile primaire"><span class="ic">{{ ico('plus', 20) }}</span><div><b>{{ t("Nouveau cas") }}</b><small>{{ t("Documentation du parcours thérapeutique des cas confirmés") }}</small></div></button></form>
+    <a class="tuile" href="{{ url_for('import_case') }}"><span class="ic">{{ ico('upload', 20) }}</span><div><b>{{ t("Importer une fiche") }}</b><small>{{ t("Word ou Excel déjà rempli") }}</small></div></a>
+    <a class="tuile" href="{{ url_for('cases') }}"><span class="ic">{{ ico('list', 20) }}</span><div><b>{{ t("Voir mes cas") if me.niveau == "aire" and not me.is_admin else t("Voir les cas") }}</b>
+      <small>{{ n_cas }} {{ t("enregistrés" if n_cas > 1 else "enregistré") }}{% if n_brouillons %} · {{ n_brouillons }} {{ t("brouillons" if n_brouillons > 1 else "brouillon") }}{% endif %}</small></div></a>
+    {% if droits.admin %}<a class="tuile" href="{{ url_for('chains_page') }}"><span class="ic">{{ ico('net', 20) }}</span><div><b>{{ t("Chaînes de transmission") }}</b><small>{{ t("Cas source → cas secondaires") }}</small></div></a>
+    {% else %}<span class="tuile vt-off" title="{{ t('Réservé aux administrateurs') }}"><span class="ic">{{ ico('net', 20) }}</span><div><b>{{ t("Chaînes de transmission") }}</b><small>{{ t("réservé aux administrateurs") }}</small></div></span>{% endif %}
     {% if exemple %}
-    <a class="tuile" href="{{ url_for('editor', cid=exemple) }}"><span class="ic">✎</span>{{ t("Exemple fictif") }}<small>{{ t("reprendre mon exemple") }}</small></a>
+    <a class="tuile" href="{{ url_for('editor', cid=exemple) }}"><span class="ic">{{ ico('edit', 20) }}</span><div><b>{{ t("Exemple fictif") }}</b><small>{{ t("reprendre mon exemple") }}</small></div></a>
     {% else %}
     <form method="post" action="{{ url_for('demo_case') }}"><input type="hidden" name="csrf" value="{{ csrf }}">
-      <button class="tuile"><span class="ic">✎</span>{{ t("Exemple fictif") }}<small>{{ t("pour s'entraîner") }}</small></button></form>
+      <button class="tuile"><span class="ic">{{ ico('edit', 20) }}</span><div><b>{{ t("Exemple fictif") }}</b><small>{{ t("pour s'entraîner") }}</small></div></button></form>
     {% endif %}
   </div>
   {% endif %}
