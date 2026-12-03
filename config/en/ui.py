@@ -3,7 +3,7 @@
 EN = {
     # barre du haut et menus
     "Cas": "Cases", "Analyses": "Analyses", "Riposte": "Response", "Données": "Data", "Utilisateurs": "Users",
-    "Tutoriel": "Tutorial", "Mon compte": "My account", "Déconnexion": "Sign out", "Thème": "Theme", "Langue": "Language",
+    "Tutoriel": "Tutorial", "E-Vigilis DRC : préparation opérationnelle des zones et aires de santé non affectées": "E-Vigilis DRC: operational readiness of unaffected health zones and areas", "Mon compte": "My account", "Déconnexion": "Sign out", "Thème": "Theme", "Langue": "Language",
     "Menu": "Menu", "parcours thérapeutique": "care pathway",
     # composants (décembre 2026) : menus « Télécharger le rapport », pied de page signature, tuiles de l'accueil
     "Télécharger le rapport": "Download the report", "Réalisé par": "Produced by",

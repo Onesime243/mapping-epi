@@ -242,7 +242,8 @@ def create_app(store: storage.Store | None = None) -> Flask:
         return {"csrf": csrf_token(), "me": getattr(g, "user", None) or current_user(), "app_version": _static_version(),
                 "credits": credits, "lang": lg, "langues": I18N.LANGUES, "t": lambda s: I18N.t(s, lg),
                 "tf": lambda s, **kw: I18N.t(s, lg).format(**kw),
-                "droits": droits(getattr(g, "user", None) or current_user()), "vues_tdb": TBX.VUES}
+                "droits": droits(getattr(g, "user", None) or current_user()), "vues_tdb": TBX.VUES,
+                "evigilis_url": os.environ.get("MAPPING_EPI_EVIGILIS_URL", "https://e-vigilis.37-27-154-249.sslip.io/").strip()}
 
     @app.route("/langue/<code>")
     def choisir_langue(code):

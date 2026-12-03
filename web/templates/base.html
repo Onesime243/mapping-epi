@@ -101,7 +101,8 @@
       {% if (me.is_admin or me.niveau == "national") and not droits.partenaire %}
       <a href="{{ url_for('users_admin') }}" class="{{ 'on' if request.path.startswith('/utilisateurs') }}">{{ icone('users', 16) }}{{ t("Utilisateurs") }}</a>
       {% endif %}
-      {% if not droits.partenaire %}<a class="push" href="/tutoriel/" target="_blank" rel="noopener">{{ icone('book', 16) }}{{ t("Tutoriel") }}</a>{% endif %}
+      {% if evigilis_url and not droits.partenaire %}<a class="push" href="{{ evigilis_url }}" target="_blank" rel="noopener" title="{{ t('E-Vigilis DRC : préparation opérationnelle des zones et aires de santé non affectées') }}">{{ icone('shield', 16) }}E-Vigilis</a>{% endif %}
+      {% if not droits.partenaire %}<a {% if not evigilis_url %}class="push" {% endif %}href="/tutoriel/" target="_blank" rel="noopener">{{ icone('book', 16) }}{{ t("Tutoriel") }}</a>{% endif %}
       <a {% if droits.partenaire %}class="push" {% elif request.path.startswith('/mon-compte') %}class="on" {% endif %}href="{{ url_for('account') }}">{{ icone('user', 16) }}{{ t("Mon compte") }}</a>
       <a class="nav-deco" href="{{ url_for('logout') }}">{{ icone('logout', 16) }}{{ t("Déconnexion") }}</a>
     {% endif %}
