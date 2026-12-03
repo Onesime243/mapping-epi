@@ -101,6 +101,8 @@ EN = {
     "Sceau de la Présidence de la République démocratique du Congo":
         "Seal of the Presidency of the Democratic Republic of the Congo",
     "Task Force Présidentielle Ebola 17": "Presidential Ebola Task Force 17",
+    "Ministère de la Santé publique, Hygiène et Prévoyance sociale": "Ministry of Public Health, Hygiene and Social Welfare",
+    "Système de Gestion de l’Incident MVE 17": "EVD 17 Incident Management System",
     "Système de Gestion de l’Incident MVE 17 : E-Mapping DRC": "EVD 17 Incident Management System: E-Mapping DRC",
     "Un autre utilisateur vient de se connecter avec votre compte sur un autre appareil. Vous avez été déconnecté. "
     "Si ce n'est pas vous, changez votre mot de passe.":

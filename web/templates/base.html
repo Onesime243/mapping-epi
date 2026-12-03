@@ -24,8 +24,10 @@
   <a class="bandeau-id" href="/">
     <img src="{{ url_for('static', filename='sceau_presidence.png') }}" alt="{{ t('Sceau de la Présidence de la République démocratique du Congo') }}" width="65" height="64">
     <span class="bandeau-titres">
-      <span class="bandeau-sur">{{ t(credits.BANDEAU_SUR) }}</span>
-      <span class="bandeau-titre">{{ t(credits.BANDEAU_TITRE) }}</span>
+      <span class="bandeau-inst">{{ t(credits.BANDEAU_SUR) }}</span>
+      <span class="bandeau-inst">{{ t(credits.BANDEAU_MINISTERE) }}</span>
+      <span class="bandeau-inst bandeau-sgi">{{ t(credits.BANDEAU_SGI) }}</span>
+      <span class="bandeau-nom">{{ t(credits.BANDEAU_NOM) }}</span>
       <span class="bandeau-sous">{{ t(credits.BANDEAU_SOUS) }}</span>
     </span>
   </a>

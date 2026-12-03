@@ -12,4 +12,7 @@ def texte() -> str:
 # bandeau du site web (sceau : web/static/sceau_presidence.png)
 BANDEAU_SUR = "Task Force Présidentielle Ebola 17"
 BANDEAU_TITRE = "Système de Gestion de l’Incident MVE 17 : E-Mapping DRC"
+BANDEAU_MINISTERE = "Ministère de la Santé publique, Hygiène et Prévoyance sociale"
+BANDEAU_SGI = "Système de Gestion de l’Incident MVE 17"
+BANDEAU_NOM = "E-Mapping MVE DRC"
 BANDEAU_SOUS = "Documentation du parcours thérapeutique des cas confirmés"

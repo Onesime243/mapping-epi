@@ -938,3 +938,25 @@ footer.signature .wrap { display: grid; grid-template-columns: minmax(260px, 1.3
 .topbar { padding: 0 16px; }
 .topbar nav a, .topbar nav button { padding: 11px 8px 9px; font-size: 14px; gap: 5px; }
 .topbar nav .menu-list a { padding: 8px 10px; font-size: 13.8px; }
+
+/* ---------- bandeau institutionnel (décembre 2026) : sceau à gauche, trois lignes bleues, seul le nom de l'outil en rouge ---------- */
+:root { --inst: #1F4E96; --sgi: #A87A00; --nom: #CE1021; }
+:root[data-theme="dark"] { --inst: #8FB8F0; --sgi: #F5C842; --nom: #FF6B6B; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --inst: #8FB8F0; --sgi: #F5C842; --nom: #FF6B6B; } }
+.bandeau { align-items: center; padding: 12px 28px 10px; }
+.bandeau-id { align-items: center; gap: 18px; }
+.bandeau-id img { height: 78px; }
+.bandeau-titres { gap: 1px; }
+.bandeau-inst { font-size: 13.5px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; color: var(--inst); line-height: 1.3; }
+.bandeau-inst.bandeau-sgi { color: var(--sgi); }
+.bandeau-nom { font-size: 24px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; color: var(--nom); line-height: 1.2; margin-top: 3px; }
+.bandeau-sous { font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+.bandeau-compte .avatar { width: 34px; height: 34px; }
+.bandeau-qui b { font-size: 13.5px; }
+@media (max-width: 760px) {
+  .bandeau { padding: 10px 14px; }
+  .bandeau-id { gap: 10px; align-items: flex-start; }
+  .bandeau-id img { height: 52px; }
+  .bandeau-inst { font-size: 10.5px; letter-spacing: 0; }
+  .bandeau-nom { font-size: 18px; }
+}
