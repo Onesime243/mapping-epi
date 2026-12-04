@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ t("Liste des structures sanitaires") }} · E-Mapping DRC{% endblock %}
+{% block content %}
+<h1>{{ t("Liste des structures sanitaires") }}</h1>
+<p class="hint">{{ t("Province, zone de santé et aire de santé se choisissent dans des menus déroulants, jamais à la main, pour éviter les noms mal saisis. La liste de référence est la pyramide sanitaire GRID3. Si une aire de santé manque, ajoutez-la ici : elle apparaîtra dans les menus pour tous les comptes.") }}</p>
+<div class="card">
+  <h2>{{ t("Ajouter une aire de santé manquante") }}</h2>
+  <form method="post" class="row" style="gap:14px; flex-wrap:wrap; align-items:flex-end"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <div><label class="f">{{ t("Province") }}</label><select name="province" id="py-prov" required><option value="">{{ t("Province…") }}</option></select></div>
+    <div><label class="f">{{ t("Zone de santé") }}</label><select name="zs" id="py-zs" required disabled><option value="">{{ t("Choisir d'abord la province…") }}</option></select></div>
+    <div><label class="f">{{ t("Nom de la nouvelle aire de santé") }}</label><input name="aire" id="py-aire" required maxlength="80" autocomplete="off"></div>
+    <button class="btn primary">{{ t("Ajouter") }}</button>
+  </form>
+  <p class="hint" id="py-existantes" style="margin-top:10px"></p>
+</div>
+<div class="card" style="margin-top:14px">
+  <h2>{{ t("Aires de santé ajoutées") }}</h2>
+  {% if ajouts %}<table class="list"><thead><tr><th>{{ t("Province") }}</th><th>{{ t("Zone de santé") }}</th><th>{{ t("Aire de santé") }}</th></tr></thead><tbody>
+  {% for r in ajouts %}<tr><td>{{ r.province }}</td><td>{{ r.zone_sante }}</td><td><b>{{ r.aire_sante or "-" }}</b></td></tr>{% endfor %}
+  </tbody></table>{% else %}<p class="muted">{{ t("Aucune aire de santé ajoutée : la liste de référence est utilisée telle quelle.") }}</p>{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(async function () {
+  const prov = document.getElementById('py-prov'), zs = document.getElementById('py-zs'), info = document.getElementById('py-existantes');
+  let PYR = {};
+  try { PYR = await (await fetch('/api/pyramide')).json(); } catch (e) { return; }
+  const opt = (sel, list, vide) => { sel.innerHTML = ''; [''].concat(list).forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = v || vide; sel.appendChild(o); }); };
+  opt(prov, Object.keys(PYR), {{ t("Province…")|tojson }});
+  prov.addEventListener('change', () => {
+    opt(zs, prov.value ? Object.keys(PYR[prov.value] || {}) : [], prov.value ? {{ t("Zone de santé…")|tojson }} : {{ t("Choisir d'abord la province…")|tojson }});
+    zs.disabled = !prov.value; info.textContent = '';
+  });
+  zs.addEventListener('change', () => {       // aires déjà connues : pour vérifier qu'elle manque vraiment
+    const a = (PYR[prov.value] || {})[zs.value] || [];
+    info.textContent = zs.value ? {{ t("Aires déjà dans la liste pour cette zone")|tojson }} + ' (' + a.length + ') : ' + (a.join(', ') || '-') : '';
+  });
+})();
+</script>
+{% endblock %}

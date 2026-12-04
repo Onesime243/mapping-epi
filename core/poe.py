@@ -52,7 +52,14 @@ def ajouter(form: dict, auteur: str) -> dict:
     if not point:
         raise ValueError("point manquant")
     r = {"id": uuid.uuid4().hex[:10], "date": d.isoformat(), "point": point,
+         "province": str(form.get("province", "")).strip()[:60],
          "zs": str(form.get("zs", "")).strip()[:60], "auteur": auteur}
+    from core import pyramide as PYR
+    if r["zs"] or r["province"]:
+        pyr = PYR.get()
+        if pyr.hors_liste(r["province"], r["zs"]):
+            raise ValueError("province ou zone de santé à choisir dans la liste")
+        r["province"], r["zs"], _ = pyr.canonical(r["province"], r["zs"])
     for k in CHAMPS_N:
         r[k] = _n(form.get(k))
     if r["voyageurs"] is not None and r["screenes"] is not None and r["screenes"] > r["voyageurs"]:

@@ -91,6 +91,19 @@ class Pyramide:
             a = self._match(self.tree[p][z], aire) or aire
         return p, z, a
 
+    def hors_liste(self, province: str, zone: str = "", aire: str = "") -> List[str]:
+        """Niveaux renseignés absents de la pyramide (province, zone de santé, aire de santé)."""
+        out = []
+        p = self._match(self.tree, province) if province else None
+        if province and not p:
+            out.append("la province")
+        z = self._match(self.tree[p], zone) if (p and zone) else None
+        if zone and not z:
+            out.append("la zone de santé")
+        if aire and z and not self._match(self.tree[p][z], aire):
+            out.append("l’aire de santé")
+        return out
+
     def as_dict(self) -> dict:
         """Structure compacte pour la version web : {province: {zs: [as…]}}."""
         return {p: {z: sorted(a, key=norm) for z, a in sorted(zs.items(), key=lambda kv: norm(kv[0]))}
@@ -120,6 +133,16 @@ class Pyramide:
         if aire:
             self.tree[p][z or zone].add(aire)
         return True
+
+
+def ajouts(perso: Optional[Path] = None) -> List[dict]:
+    """Aires (et zones) ajoutées hors référence GRID3, dans l'ordre d'ajout."""
+    if perso is None:
+        perso = get().perso
+    if not Path(perso).exists():
+        return []
+    with open(perso, encoding="utf-8", newline="") as f:
+        return [r for r in csv.DictReader(f, delimiter=";") if r.get("province")]
 
 
 _SINGLETON: Optional[Pyramide] = None

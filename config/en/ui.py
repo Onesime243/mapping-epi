@@ -3,6 +3,29 @@
 EN = {
     # barre du haut et menus
     "Cas": "Cases", "Analyses": "Analyses", "Riposte": "Response", "Données": "Data", "Utilisateurs": "Users",
+    "(hors liste, à corriger)": "(not in the list, to correct)",
+    "Choisir l’aire de santé…": "Choose the health area…",
+    "Choisir d’abord la zone de santé…": "Choose the health zone first…",
+    "Choisir d'abord la zone de santé…": "Choose the health zone first…",
+    "Choisir d'abord la province…": "Choose the province first…",
+    "Aire de santé…": "Health area…",
+    "la province": "the province", "la zone de santé": "the health zone", "l’aire de santé": "the health area",
+    "Choisissez {n} dans la liste : les noms des structures sanitaires ne se saisissent pas à la main. Si elle manque, demandez au super-administrateur de l'ajouter.":
+        "Choose {n} from the list: health facility names are not typed by hand. If it is missing, ask the super administrator to add it.",
+    "province ou zone de santé à choisir dans la liste": "province or health zone must be chosen from the list",
+    "Liste des structures sanitaires": "Health facility list",
+    "Liste des structures sanitaires (ajouter une aire)": "Health facility list (add a health area)",
+    "Ajouter une aire de santé manquante": "Add a missing health area",
+    "Nom de la nouvelle aire de santé": "Name of the new health area",
+    "Aires de santé ajoutées": "Added health areas",
+    "Aucune aire de santé ajoutée : la liste de référence est utilisée telle quelle.": "No health area added: the reference list is used as is.",
+    "Aires déjà dans la liste pour cette zone": "Health areas already listed for this zone",
+    "Choisissez la province et la zone de santé, puis tapez le nom de l'aire de santé.": "Choose the province and the health zone, then type the name of the health area.",
+    "Province ou zone de santé inconnue.": "Unknown province or health zone.",
+    "L'aire de santé « {a} » existe déjà dans la zone de santé {z}.": "Health area “{a}” already exists in health zone {z}.",
+    "Aire de santé « {a} » ajoutée à la zone de santé {z} : elle apparaît maintenant dans les menus.": "Health area “{a}” added to health zone {z}: it now appears in the menus.",
+    "Province, zone de santé et aire de santé se choisissent dans des menus déroulants, jamais à la main, pour éviter les noms mal saisis. La liste de référence est la pyramide sanitaire GRID3. Si une aire de santé manque, ajoutez-la ici : elle apparaîtra dans les menus pour tous les comptes.":
+        "Province, health zone and health area are chosen from drop-down menus, never typed, to avoid misspelled names. The reference list is the GRID3 health pyramid. If a health area is missing, add it here: it will appear in the menus for all accounts.",
     "Tutoriel": "Tutorial", "E-Vigilis DRC : préparation opérationnelle des zones et aires de santé non affectées": "E-Vigilis DRC: operational readiness of unaffected health zones and areas", "Mon compte": "My account", "Déconnexion": "Sign out", "Thème": "Theme", "Langue": "Language",
     "Menu": "Menu", "parcours thérapeutique": "care pathway",
     # composants (décembre 2026) : menus « Télécharger le rapport », pied de page signature, tuiles de l'accueil

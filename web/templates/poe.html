@@ -6,13 +6,27 @@
   <form method="post" class="pl-form"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="action" value="ajouter">
     <label>{{ t("Date") }}<input type="date" name="date" required value="{{ aujourdhui }}"></label>
     <label>{{ t("Point (PoE / PoC)") }}<input name="point" required maxlength="80" list="dl-points"></label>
-    <label>{{ t("Zone de santé") }}<input name="zs" maxlength="60"></label>
+    <label>{{ t("Province") }}<select name="province" id="poe-prov"><option value="">{{ t("Province…") }}</option></select></label>
+    <label>{{ t("Zone de santé") }}<select name="zs" id="poe-zs" disabled><option value="">{{ t("Choisir d'abord la province…") }}</option></select></label>
     <label>{{ t("Voyageurs") }}<input type="number" min="0" name="voyageurs"></label>
     <label>{{ t("Screenés") }}<input type="number" min="0" name="screenes"></label>
     <label>{{ t("Alertes") }}<input type="number" min="0" name="alertes"></label>
     <label>{{ t("Investiguées") }}<input type="number" min="0" name="investiguees"></label>
     <button class="btn primary">{{ t("Enregistrer") }}</button>
   </form>
+  <script>
+  (async function () {            /* province puis zone de santé : listes fermées (pyramide sanitaire) */
+    const prov = document.getElementById('poe-prov'), zs = document.getElementById('poe-zs');
+    let PYR = {};
+    try { PYR = await (await fetch('/api/pyramide')).json(); } catch (e) { return; }
+    const opt = (sel, list, vide) => { sel.innerHTML = ''; [''].concat(list).forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = v || vide; sel.appendChild(o); }); };
+    opt(prov, Object.keys(PYR), {{ t("Province…")|tojson }});
+    prov.addEventListener('change', () => {
+      const z = prov.value ? Object.keys(PYR[prov.value] || {}) : [];
+      opt(zs, z, prov.value ? {{ t("Zone de santé…")|tojson }} : {{ t("Choisir d'abord la province…")|tojson }}); zs.disabled = !prov.value;
+    });
+  })();
+  </script>
   <datalist id="dl-points">{% for p in points %}<option value="{{ p }}">{% endfor %}</datalist>
   {% if derniers %}<h3 style="margin-top:14px">{{ t("Supprimer un rapport saisi par erreur") }}</h3>
   <table class="list pl-table"><tbody>{% for r in derniers %}<tr><td>{{ r.date }}</td><td><b>{{ r.point }}</b></td><td>{{ r.voyageurs if r.voyageurs is not none else "ND" }} / {{ r.screenes if r.screenes is not none else "ND" }}</td>

@@ -103,7 +103,7 @@ def test_enregistrement_en_anglais_garde_les_valeurs_francaises(app):
     c, tok, cid = _admin_et_demo(app)
     c.get("/langue/en")
     case = c.get(f"/api/cas/{cid}").get_json()["case"]
-    case["aire_sante"] = "Dingila"
+    case.update(province="Bas-Uele", zs="Ganga", aire_sante="Dingila")
     case["contact_connu"] = "Contact connu suivi"
     case["id_cas_source"] = "RDC-TEST-001"
     case["phase_dds"] = "Phase sèche"

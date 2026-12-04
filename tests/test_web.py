@@ -69,7 +69,7 @@ def test_web_flow(app):
     d = c.get(f"/api/cas/{cid}").get_json()
     assert d["controls"]["contacts"]["phrase"].startswith("Minimum documenté : 41")
     case = d["case"]
-    case["aire_sante"] = "Dingila"
+    case.update(province="Bas-Uele", zs="Ganga", aire_sante="Dingila")
     hdr = {"X-CSRF": tok, "Content-Type": "application/json"}
     assert c.put(f"/api/cas/{cid}?version=1", data=json.dumps(case), headers=hdr).status_code == 200
     assert c.put(f"/api/cas/{cid}", data=json.dumps(case),

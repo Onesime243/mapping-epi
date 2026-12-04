@@ -464,6 +464,12 @@ def create_app(store: storage.Store | None = None) -> Flask:
                     e = None
                 if e:
                     raise ValueError(e)
+                if action in ("create", "scope"):
+                    niv = request.form.get("niveau", "aire")
+                    f = request.form
+                    _verif_lieu(f.get("province", "") if niv in ("province", "zone", "aire") else "",
+                                f.get("zs", "") if niv in ("zone", "aire") else "",
+                                f.get("aire", "") if niv == "aire" else "")
                 if action == "delete":
                     n = sum(1 for _c, _t, _u, owner in app.store.list_full() if owner == uname)
                     app.users.delete(g.user, uname, request.form.get("motif", ""), n)
@@ -1086,6 +1092,30 @@ def create_app(store: storage.Store | None = None) -> Flask:
         nom = f"Rapport_piliers_MVE{suffixe}_{debut:%Y-%m-%d}_au_{fin:%Y-%m-%d}.{fmt}"
         return _send_and_delete(out, nom)
 
+    @app.route("/donnees/pyramide", methods=["GET", "POST"])
+    @login_required
+    def donnees_pyramide():
+        """Liste fermée des structures sanitaires : seul le super-administrateur ajoute une aire de santé manquante."""
+        if not g.user.is_super:
+            abort(403)
+        pyr = pyramide.get()
+        if request.method == "POST":
+            prov, zs, aire = (request.form.get(k, "").strip() for k in ("province", "zs", "aire"))
+            aire = " ".join(aire.split())[:80]
+            if not (prov and zs and aire):
+                flash(tr("Choisissez la province et la zone de santé, puis tapez le nom de l'aire de santé."), "err")
+            elif pyr.hors_liste(prov, zs):
+                flash(tr("Province ou zone de santé inconnue."), "err")
+            elif not pyr.hors_liste(prov, zs, aire):
+                flash(trf("L'aire de santé « {a} » existe déjà dans la zone de santé {z}.", a=aire, z=zs), "err")
+            else:
+                pyr.remember(prov, zs, aire)
+                log.info("Aire de santé ajoutée à la pyramide par %s : %s / %s / %s", g.user.username, prov, zs, aire)
+                flash(trf("Aire de santé « {a} » ajoutée à la zone de santé {z} : elle apparaît maintenant dans les menus.",
+                          a=aire, z=zs), "ok")
+            return redirect(url_for("donnees_pyramide"))
+        return render_template("pyramide.html", ajouts=list(reversed(pyramide.ajouts())))
+
     @app.route("/donnees/doublons")
     @login_required
     def donnees_doublons():
@@ -1476,7 +1506,11 @@ def create_app(store: storage.Store | None = None) -> Flask:
             return jsonify(error=trf("Données invalides : {e}", e=exc)), 400
         pyr = pyramide.get()
         new.province, new.zs, new.aire_sante = pyr.canonical(new.province, new.zs, new.aire_sante)
-        pyr.remember(new.province, new.zs, new.aire_sante)
+        # liste fermée : une province / ZS / AS absente de la pyramide n'est acceptée que si elle était déjà
+        # dans la fiche (anciennes fiches, imports) ; elle y reste signalée « hors liste, à corriger »
+        hors = pyr.hors_liste(new.province, new.zs, new.aire_sante)
+        if hors and not _lieu_deja_connu(cid, new):
+            return jsonify(error=_msg_hors_liste(hors)), 400
         version = request.args.get("version") == "1"
         manque = OBL.manquants(new)
         if manque:
@@ -1491,6 +1525,30 @@ def create_app(store: storage.Store | None = None) -> Flask:
                        owner=(g.case_owner or g.user.username) if premiere else None)
         return jsonify(ok=True, brouillon=False, obligatoires=[], saved_at=new.modifie_le.isoformat(),
                        controls=controls(new), case=new.model_dump(mode="json") if request.args.get("echo") else None)
+
+    def _lieu_deja_connu(cid: str, new: Case) -> bool:
+        """Lieu identique à celui déjà enregistré (fiche, brouillon) ou au périmètre du compte."""
+        cle = lambda p, z, a: (pyramide.norm(p), pyramide.norm(z), pyramide.norm(a))
+        cible = cle(new.province, new.zs, new.aire_sante)
+        anciens = []
+        c0 = app.store.load(cid)
+        if c0:
+            anciens.append(cle(c0.province, c0.zs, c0.aire_sante))
+        b = app.store.load_brouillon(cid)
+        if b:
+            anciens.append(cle(b[0].province, b[0].zs, b[0].aire_sante))
+        u = g.user
+        anciens.append(cle(u.province or "", u.zs or "", (u.aire or "") if u.niveau == "aire" else ""))
+        return cible in anciens
+
+    def _msg_hors_liste(hors) -> str:
+        return trf("Choisissez {n} dans la liste : les noms des structures sanitaires ne se saisissent pas à la main. "
+                   "Si elle manque, demandez au super-administrateur de l'ajouter.", n=tr(hors[-1]))
+
+    def _verif_lieu(province: str, zone: str = "", aire: str = ""):
+        hors = pyramide.get().hors_liste(province, zone, aire)
+        if hors:
+            raise ValueError(_msg_hors_liste(hors))
 
     def controls(c: Case) -> dict:
         try:

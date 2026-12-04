@@ -101,7 +101,9 @@
     sel.innerHTML = '';
     const vals = list.slice();
     if (value && !vals.includes(value)) vals.unshift(value);
-    vals.forEach(v => sel.appendChild(el('option', {value: v, text: v === '' ? T(emptyLabel || 'Choisir…') : T(v)})));
+    const hors = value && !list.includes(value);
+    vals.forEach(v => sel.appendChild(el('option', {value: v, text: v === '' ? T(emptyLabel || 'Choisir…')
+      : (hors && v === value ? T(v) + ' ' + T('(hors liste, à corriger)') : T(v))})));
     sel.value = value || '';
   }
   function datalist(id, items) {
@@ -190,22 +192,22 @@
     g.appendChild(field("Début de la vaccination de l'anneau", inp('date_debut_anneau', 'date', {min: minDate()})));
 
     // Province → ZS → AS (pyramide sanitaire RDC)
-    const prov = el('select'), zs = el('select'), as = el('input', {placeholder: T('choisir ou saisir…')});
+    const prov = el('select'), zs = el('select'), as = el('select');
     const fillZs = () => {
       const pk = findKey(PYR, prov.value);
       const zones = pk ? Object.keys(PYR[pk]) : [];
       options(zs, [''].concat(zones), C.zs || '', 'Choisir la zone de santé…');
       fillAs();
     };
-    const fillAs = () => {
+    const fillAs = () => {              // liste fermée : seules les aires de la zone choisie
       const pk = findKey(PYR, prov.value), zk = pk ? findKey(PYR[pk], zs.value) : null;
-      as.setAttribute('list', datalist('dl-as', zk ? PYR[pk][zk] : []));
+      options(as, [''].concat(zk ? PYR[pk][zk] : []), C.aire_sante || '', zk ? 'Choisir l’aire de santé…' : 'Choisir d’abord la zone de santé…');
+      as.disabled = !zk && !C.aire_sante;
     };
     options(prov, [''].concat(Object.keys(PYR)), C.province || '', 'Choisir la province…');
-    prov.addEventListener('change', () => { C.province = prov.value; C.zs = ''; C.aire_sante = ''; as.value = ''; fillZs(); changed(); });
-    zs.addEventListener('change', () => { C.zs = zs.value; C.aire_sante = ''; as.value = ''; fillAs(); changed(); });
-    as.value = C.aire_sante || '';
-    as.addEventListener('input', () => { C.aire_sante = as.value; changed(); });
+    prov.addEventListener('change', () => { C.province = prov.value; C.zs = ''; C.aire_sante = ''; fillZs(); changed(); });
+    zs.addEventListener('change', () => { C.zs = zs.value; C.aire_sante = ''; fillAs(); changed(); });
+    as.addEventListener('change', () => { C.aire_sante = as.value; changed(); });
     fillZs();
     g.appendChild(field('Province *', prov));
     g.appendChild(field('Zone de santé (ZS) *', zs));
