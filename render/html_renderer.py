@@ -339,7 +339,7 @@ def build_mapping_view(case: Case, source: Optional[Case] = None) -> MappingView
 
     identity = [
         {"k": tr("Sexe"), "v": case.sexe if case.sexe != "Inconnu" else "?"},
-        {"k": tr("Âge"), "v": f"{case.age} {val(case.age_unite)}" if case.age is not None else "?"},
+        {"k": tr("Âge"), "v": case.age_texte()},
         {"k": tr("AS"), "v": case.aire_sante or "?"},
         {"k": tr("ZS"), "v": case.zs or "?"},
         _exposition_cell(ph),

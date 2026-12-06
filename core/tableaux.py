@@ -96,7 +96,7 @@ def _ligne(c: Case, ref: date) -> dict:
     ouvertes = sum(1 for a in c.actions if a.texte.strip() and a.statut != "Fait")
     return {
         "prov": c.province or "?", "zs": c.zs or "?", "as": c.aire_sante or "?", "sexe": c.sexe, "issue": _issue(c), "lien": _lien(c),
-        "age": (c.age / 12 if (c.age_unite or "").startswith("mois") else c.age) if c.age is not None else None,
+        "age": c.age_annees(),
         "src": bool((c.id_cas_source or "").strip()), "conf": c.date_confirmation, "notif": c.date_notification, "iso": iso,
         "deces": c.date_deces, "comm": R.deces_communautaire(c), "eds": R.enterrement_securise(c),
         "d_conf": _j(c.debut_symptomes, c.date_confirmation), "d_iso": _j(c.debut_symptomes, iso),
@@ -231,7 +231,7 @@ def construire(cases: List[Case], ref: Optional[date] = None) -> dict:
     for l in L:
         if l["age"] is None:
             continue
-        t = next((i for i, (lo, hi) in enumerate(AGES) if lo <= l["age"] <= hi), 7)
+        t = next((i for i, (lo, hi) in enumerate(AGES) if lo <= int(l["age"]) <= hi), 7)
         k = "F" if l["sexe"] == "F" else "H"
         pyr[k][t] += 1
         if l["issue"] == "Décès":

@@ -302,7 +302,7 @@ def diff_cases(old: Case, new: Case) -> List[str]:
 # ---------------------------------------------------------------------------
 _CASE_FIELDS = [
     ("code_cas", "ID du cas"), ("rang", "Rang du cas"), ("maladie", "Maladie"), ("sexe", "Sexe"), ("age", "Âge"),
-    ("age_unite", "Unité âge"), ("profession", "Profession"), ("province", "Province"),
+    ("age_mois", "Âge (mois en plus)"), ("age_unite", "Unité âge"), ("profession", "Profession"), ("province", "Province"),
     ("zs", "Zone de santé"), ("aire_sante", "Aire de santé"), ("village", "Village / quartier"),
     ("lat", "Latitude"), ("lon", "Longitude"), ("statut", "Statut"),
     ("date_confirmation", "Date confirmation"), ("issue", "État"), ("investigateur", "Investigateur"),

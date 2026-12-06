@@ -154,6 +154,13 @@ def legende() -> list:
     return [(c, tr(l)) for _f, c, l in CLASSES]
 
 
+def _code(c) -> str:
+    """ID du cas dans l'infobulle ; un cas probable ou suspect est signalé (« RDC-…-012 (probable) »)."""
+    from core.langue import tr
+    st = (c.statut or "Confirmé")
+    return (c.code_cas or "?") + ("" if st == "Confirmé" else f" ({tr(st).lower()})")
+
+
 def svg(carte: Carte, ref: Optional[date] = None, width: int = 980, height: int = 640, vue: str = "cas",
         niveau: str = "", province: str = "", zs: str = "", lien=None) -> str:
     """Carte des cas : nationale (provinces), d'une province (zones de santé) ou d'une zone (aires de santé),
@@ -320,7 +327,7 @@ def svg_niveau(carte: Carte, niveau: str, province: str = "", zs: str = "", ref:
         x, y, r, cas = R["x"], R["y"], R["r"], R["cas"]
         j = _recence(cas, ref)
         dc = sum(1 for c in cas if c.issue == "Décès")
-        codes = ", ".join(c.code_cas or "?" for c in cas[:12]) + (" …" if len(cas) > 12 else "")
+        codes = ", ".join(_code(c) for c in cas[:12]) + (" …" if len(cas) > 12 else "")
         info = f"{R['nom']} : " + trf("{n} cas, {d} décès", n=len(cas), d=dc) + f"\n{codes}"
         out.append(f'<g class="fixe" data-x="{x:.1f}" data-y="{y:.1f}" style="pointer-events:none">'
                    f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="{couleur(j)}" stroke="#fff" stroke-width="2"/>'
@@ -387,7 +394,7 @@ def _svg_simple(carte: Carte, ref: date, width: int, height: int) -> str:
         j = (ref - p.dernier).days if p.dernier else None
         r = 6 + 4 * (len(p.cas) ** 0.5)
         dc = sum(1 for c in p.cas if c.issue == "Décès")
-        codes = ", ".join(c.code_cas or "?" for c in p.cas[:12]) + (" …" if len(p.cas) > 12 else "")
+        codes = ", ".join(_code(c) for c in p.cas[:12]) + (" …" if len(p.cas) > 12 else "")
         out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="{couleur(j)}" fill-opacity=".75" '
                    f'stroke="#fff" stroke-width="1.5"><title>{e(p.nom)} ({e(p.zs)}) : {len(p.cas)} cas, {dc} décès ; '
                    f'dernier cas notifié {p.dernier:%d/%m/%Y} ; position : {e(p.source)}\n{e(codes)}</title></circle>'

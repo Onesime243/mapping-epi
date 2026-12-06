@@ -16,7 +16,7 @@
   <div><b>{{ bilan.en_cours }}</b><span>{{ t("cas avec un suivi en cours (21 jours)") }}</span></div>
   <div class="{{ 'manque' if bilan.sans_contacts }}"><b>{{ bilan.sans_contacts }}</b><span>{{ t("cas sans contact saisi") }}</span></div>
 </div>
-<p class="hint">{{ t("Pour chaque lieu : contacts à lister / contacts du lieu (ex. 2/8 : 2 contacts à lister sur 8), puis la fin du suivi (dernier contact + 21 jours). « ? » : donnée non saisie dans la fiche ; « 12+? » : 12 connus, d'autres non dénombrés.") }}</p>
+<p class="hint">{{ t("Pour chaque lieu : contacts à lister / contacts du lieu (ex. 2/8 : 2 contacts à lister sur 8), puis la fin du suivi (dernier contact + 21 jours). « ? » : donnée non saisie dans la fiche. Les totaux additionnent les nombres saisis.") }}</p>
 {% if sans_id %}<p class="hint">{{ tf("{n} fiche(s) sans ID du cas non affichée(s) (anciennes fiches, à compléter ou à supprimer).", n=sans_id) }}</p>{% endif %}
 {% if rows %}
 <p class="hint">{{ t("Lignes") }} {{ (page - 1) * par_page + 1 }} {{ t("à") }} {{ (page - 1) * par_page + rows|length }} {{ t("sur") }} {{ n }}.</p>

@@ -27,6 +27,8 @@ def champs() -> List[Tuple[str, str]]:
 def manquants(c: Case) -> List[str]:
     out = []
     for cle, lib in champs():
+        if cle == "date_confirmation" and (c.statut or "Confirmé") != "Confirmé":
+            continue                      # cas probable ou suspect : pas de confirmation au laboratoire
         v = getattr(c, cle, None)
         if isinstance(v, str):
             v = v.strip()

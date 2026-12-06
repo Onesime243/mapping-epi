@@ -186,7 +186,7 @@ def _ligne(c: Case) -> list:
         risque = c.risque_global or rules.global_risk(c)[0]
     except Exception:
         risque = c.risque_global
-    return [c.code_cas, c.province, c.zs, c.aire_sante, tr(c.sexe), f"{c.age} {tr(c.age_unite)}" if c.age is not None else "",
+    return [c.code_cas, c.province, c.zs, c.aire_sante, tr(c.sexe), c.age_texte(""),
             c.profession, tr(c.agent_sante), tr(c.vaccine), c.date_vaccination, tr(c.contact_connu), c.id_cas_source,
             c.date_contact_source, c.debut_symptomes, tr(c.phase_dds), j0, c.date_notification, c.date_confirmation, iso,
             (iso - c.debut_symptomes).days if iso and c.debut_symptomes else None, tr(c.issue), c.date_deces, yn[dc],
@@ -306,7 +306,7 @@ def _ligne_modelisation(c: Case) -> list:
     yn = {True: tr("Oui"), False: tr("Non"), None: ""}
     age = None
     if c.age is not None:
-        age = round(c.age / 12, 2) if (c.age_unite or "").startswith("mois") else c.age
+        age = c.age_annees() if c.age_mois else c.age
     try:
         risque = c.risque_global or rules.global_risk(c)[0]
     except Exception:

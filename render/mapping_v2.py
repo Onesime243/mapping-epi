@@ -82,7 +82,7 @@ def _sous_titre(case: Case) -> str:
     if case.code_cas.strip():
         bits.append(f"ID {case.code_cas.strip()}")
     ident = ", ".join(x for x in (case.sexe if case.sexe != "Inconnu" else "",
-                                   f"{case.age} {val(case.age_unite)}" if case.age is not None else "") if x)
+                                   case.age_texte("")) if x)
     if ident:
         bits.append(ident)
     if case.aire_sante:

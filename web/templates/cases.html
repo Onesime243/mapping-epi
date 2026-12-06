@@ -77,7 +77,7 @@
     <tr><th>{{ sort_link("code") }}</th><th>{{ sort_link("province") }}</th><th>{{ sort_link("zs") }}</th><th>{{ sort_link("as") }}</th><th>{{ sort_link("j0") }}</th>{% if multi %}<th>{{ sort_link("owner") }}</th>{% endif %}<th>{{ sort_link("cree") }}</th><th>{{ sort_link("updated") }}</th><th></th></tr>
     {% for it in items %}
     <tr>
-      <td><a href="{{ url_for('editor', cid=it.id) }}"><b>{{ it.code or it.titre }}</b></a><div class="muted" style="font-size:12.5px">{{ it.sub }}</div></td>
+      <td><a href="{{ url_for('editor', cid=it.id) }}"><b>{{ it.code or it.titre }}</b></a>{% if it.statut and it.statut != "Confirmé" %} <span class="pill ro">{{ t(it.statut) }}</span>{% endif %}<div class="muted" style="font-size:12.5px">{{ it.sub }}</div></td>
       <td style="white-space:nowrap">{{ it.province or "?" }}</td><td>{{ it.zs or "?" }}</td><td>{{ it['as'] or "?" }}</td><td class="muted">{{ it.j0 }}</td>
       {% if multi %}<td>{% if it.mine %}<b>{{ t("moi") }}</b>{% else %}{{ it.owner or t("bureau") }}{% endif %}</td>{% endif %}
       <td class="muted">{{ it.cree }}</td>

@@ -175,8 +175,15 @@
     g.appendChild(srcField); majSrc();
     g.appendChild(dcsField); g.appendChild(srcInfo); majSrc2();
     g.appendChild(field('Sexe *', sel('sexe', S.choices.sexes)));
-    g.appendChild(field('Âge *', inp('age', 'number', {min: 0, max: 120, placeholder: T('vide si inconnu')})));
-    g.appendChild(field('Unité', sel('age_unite', ['ans', 'mois'])));
+    // âge en années + mois (bébés de moins d'un an : 0 an et 8 mois) ; les anciennes fiches « 18 mois » sont converties
+    if ((C.age_unite || '').startsWith('mois') && C.age != null) {
+      const tot = C.age + (C.age_mois || 0); C.age = Math.floor(tot / 12); C.age_mois = tot % 12 || null;
+    }
+    C.age_unite = 'ans';
+    const ageA = inp('age', 'number', {min: 0, max: 120, placeholder: T('ans'), 'aria-label': T('Âge en années')});
+    const ageM = inp('age_mois', 'number', {min: 0, max: 11, placeholder: T('mois'), 'aria-label': T('Mois en plus (0 à 11)')});
+    const ageBox = el('div', {class: 'age-duo'}, [ageA, el('span', {class: 'muted', text: T('ans')}), ageM, el('span', {class: 'muted', text: T('mois')})]);
+    g.appendChild(field('Âge * (ans et mois)', ageBox));
     g.appendChild(field('Profession', inp('profession')));
     const ouiNon = S.choices.oui_non || ['Inconnu', 'Oui', 'Non'];
     const ppl = req(sel('agent_sante', ouiNon), 'agent_sante');
@@ -493,7 +500,12 @@
   // champs obligatoires : sans eux, la fiche reste en brouillon (enregistrement refusé par le serveur)
   let OBLIG = null;
   function obligManquants() {
-    return (S.obligatoires || []).filter(o => { const v = C[o.key]; return v === null || v === undefined || String(v).trim() === '' || v === 'Inconnu' || v === 'Inconnue'; });
+    const vide = v => v === null || v === undefined || String(v).trim() === '' || v === 'Inconnu' || v === 'Inconnue';
+    return (S.obligatoires || []).filter(o => {
+      if (o.key === 'age') return vide(C.age) && vide(C.age_mois);          // 0 an 8 mois : renseigné
+      if (o.key === 'date_confirmation' && (C.statut || 'Confirmé') !== 'Confirmé') return false;  // probable / suspect
+      return vide(C[o.key]);
+    });
   }
   function renderObligatoires() {
     const box = $('#obligatoires'); if (!box || RO) return;

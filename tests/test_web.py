@@ -299,7 +299,7 @@ def test_surveillance_contacts_par_lieu(app):
     assert (dom["lieu"], dom["a_lister"], dom["total"], dom["fin_suivi"]) == ("Domicile", 2, 12, d + timedelta(days=21))
     assert SUR.fraction(dom["a_lister"], dom["total"]) == "2/12"
     assert SUR.fraction(cs["a_lister"], cs["total"]) == "?/5" and cs["fin_suivi"] is None      # rien d'inventé
-    assert autre["lieu"] == SUR.SANS_LIEU and SUR.texte(r["total"]) == "17+?" and r["en_cours"]
+    assert autre["lieu"] == SUR.SANS_LIEU and SUR.texte(r["total"]) == "17" and r["en_cours"]
     c = app.test_client()
     t0 = _csrf(c.get("/connexion").get_data(as_text=True))
     c.post("/connexion", data={"csrf": t0, "username": "partenaire.x", "password": "Secret123"})

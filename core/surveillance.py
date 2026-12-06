@@ -45,7 +45,7 @@ def texte(v: Optional[int]) -> str:
         return "?"
     from core.langue import actuelle
     n = f"{int(v):,}".replace(",", "," if actuelle() == "en" else "\u202f")
-    return f"{n}+?" if getattr(v, "partiel", False) else n
+    return n                      # somme des valeurs connues, sans « +? » (demande de la coordination)
 
 
 def lieux_du_cas(c: Case) -> List[dict]:
@@ -100,8 +100,8 @@ def fraction(a_lister: Optional[int], total: Optional[int]) -> str:
 
 
 def _xl(v):
-    """Nombre pour Excel : entier si complet, sinon texte (« 12+? », « ? »)."""
-    return int(v) if v is not None and not getattr(v, "partiel", False) else texte(v)
+    """Nombre pour Excel : entier (somme des valeurs connues), « ? » si rien n'est connu."""
+    return int(v) if v is not None else texte(v)
 
 
 def xlsx(cases: List[Case], path: Path | str, perimetre: str = "", ref: Optional[date] = None) -> int:

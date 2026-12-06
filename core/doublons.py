@@ -48,7 +48,7 @@ def doublons(cases: List[Case]) -> List[Doublon]:
         for a, b in combinations(grp, 2):
             if frozenset((a.id, b.id)) in vus:
                 continue
-            if (a.sexe == b.sexe and a.age_unite == b.age_unite and abs(a.age - b.age) <= 1
+            if (a.sexe == b.sexe and abs(a.age_annees() - b.age_annees()) <= 1
                     and abs((a.debut_symptomes - b.debut_symptomes).days) <= 2):
                 if a.code_cas and b.code_cas:
                     raison = tr("même ZS, sexe, âge et début des symptômes, mais N° EPID différents")

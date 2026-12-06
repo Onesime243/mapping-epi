@@ -6,10 +6,10 @@ EN = {
     "contacts à lister": "contacts to list", "cas avec un suivi en cours (21 jours)": "cases with follow-up ongoing (21 days)",
     "cas sans contact saisi": "cases with no contact entered",
     "Pour chaque lieu : contacts à lister / contacts du lieu (ex. 2/8 : 2 contacts à lister sur 8), puis la fin du "
-    "suivi (dernier contact + 21 jours). « ? » : donnée non saisie dans la fiche ; « 12+? » : 12 connus, d'autres non "
-    "dénombrés.":
+    "suivi (dernier contact + 21 jours). « ? » : donnée non saisie dans la fiche. Les totaux additionnent les nombres "
+    "saisis.":
         "For each place: contacts to list / contacts at the place (e.g. 2/8: 2 contacts to list out of 8), then the end "
-        "of follow-up (last contact + 21 days). \"?\": not entered in the record; \"12+?\": 12 known, others not counted.",
+        "of follow-up (last contact + 21 days). \"?\": not entered in the record. Totals add up the numbers entered.",
     "{n} fiche(s) sans ID du cas non affichée(s) (anciennes fiches, à compléter ou à supprimer).":
         "{n} record(s) without a case ID not shown (old records, to complete or delete).",
     "Lieu {i}": "Place {i}", "Contacts listés": "Contacts listed", "Contacts à lister": "Contacts to list",

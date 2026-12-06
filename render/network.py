@@ -185,7 +185,7 @@ def render_svg(case: Case) -> str:
               + f'<text x="{cx}" y="{cy + 18}" text-anchor="middle" fill="#fff" font-size="10.5" font-weight="800">'
                 f'{K.esc(lab)}</text>'
               + f'<text x="{cx}" y="{cy + 30}" text-anchor="middle" fill="#fff" fill-opacity=".85" font-size="8.5">'
-                f'{K.esc(case.sexe)} • {K.esc(case.age if case.age is not None else "?")} {K.esc(val(case.age_unite))}</text>')
+                f'{K.esc(case.sexe)} • {K.esc(case.age_texte())}</text>')
     out += edges + shapes + [center] + ['<g class="halo">'] + labels + ['</g>']
 
     # panneau latéral

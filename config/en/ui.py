@@ -4,6 +4,14 @@ EN = {
     # barre du haut et menus
     "Cas": "Cases", "Analyses": "Analyses", "Riposte": "Response", "Données": "Data", "Utilisateurs": "Users",
     "(hors liste, à corriger)": "(not in the list, to correct)",
+    "Âge * (ans et mois)": "Age * (years and months)", "Âge en années": "Age in years",
+    "Mois en plus (0 à 11)": "Extra months (0 to 11)", "an": "year", "moins d'un an": "under one year",
+    "probable": "probable", "suspect": "suspect",
+    "Âge (mois en plus)": "Age (extra months)",
+    "Années révolues ; 0 pour un bébé de moins d'un an ; vide si inconnu": "Completed years; 0 for a baby under one year; empty if unknown",
+    "0 à 11 : ex. 1 an 6 mois = Âge 1 et 6 ici ; bébé de 8 mois = Âge 0 et 8 ici":
+        "0 to 11: e.g. 1 year 6 months = Age 1 and 6 here; 8-month-old baby = Age 0 and 8 here",
+    "ans (laisser « ans » ; « mois » accepté pour les anciens fichiers)": "years (leave “ans”; “mois” accepted for old files)",
     "Choisir l’aire de santé…": "Choose the health area…",
     "Choisir d’abord la zone de santé…": "Choose the health zone first…",
     "Choisir d'abord la zone de santé…": "Choose the health zone first…",

@@ -150,8 +150,9 @@ class Case(BaseModel):
     rang: Optional[int] = None
     maladie: str = "MVE"
     sexe: str = "Inconnu"
-    age: Optional[int] = None
-    age_unite: str = "ans"
+    age: Optional[int] = None               # années révolues (0 pour un bébé de moins d'un an)
+    age_unite: str = "ans"                  # toujours « ans » ; les anciennes fiches « mois » sont converties
+    age_mois: Optional[int] = None          # mois en plus des années (0 à 11)
     profession: str = ""
     province: str = ""
     zs: str = ""
@@ -231,6 +232,42 @@ class Case(BaseModel):
     actions: List[Action] = Field(default_factory=list)
     suggestions_rejetees: List[str] = Field(default_factory=list)
     aberrants: List[str] = Field(default_factory=list)   # champs dont la valeur saisie était aberrante (supprimée)
+
+    @model_validator(mode="after")
+    def _age(self):
+        # anciennes fiches « 18 mois » → 1 an 6 mois ; mois seuls → 0 an ; mois > 11 reportés en années
+        if (self.age_unite or "").startswith("mois") and self.age is not None:
+            tot = self.age + (self.age_mois or 0)
+            self.age, self.age_mois = tot // 12, (tot % 12) or None
+        self.age_unite = "ans"
+        if self.age_mois is not None:
+            if self.age_mois < 0:
+                self.age_mois = None
+            elif self.age_mois > 11:
+                self.age = (self.age or 0) + self.age_mois // 12
+                self.age_mois = (self.age_mois % 12) or None
+            elif self.age is None:
+                self.age = 0
+        return self
+
+    def age_annees(self) -> Optional[float]:
+        """Âge exact en années décimales (8 mois → 0,67) ; None si inconnu."""
+        if self.age is None:
+            return None
+        return round(self.age + (self.age_mois or 0) / 12, 2)
+
+    def age_texte(self, vide: str = "?") -> str:
+        """« 25 ans », « 1 an 6 mois », « 8 mois », « moins d'un an » (traduit)."""
+        from core.langue import tr
+        if self.age is None:
+            return vide
+        a, m = self.age, self.age_mois or 0
+        an = lambda n: f"{n} " + tr("an" if n == 1 else "ans")
+        if a and m:
+            return f"{an(a)} {m} " + tr("mois")
+        if m:
+            return f"{m} " + tr("mois")
+        return an(a) if a else tr("moins d'un an")
 
     @model_validator(mode="after")
     def _nombres(self):

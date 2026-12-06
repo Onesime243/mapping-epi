@@ -10,5 +10,5 @@ champs:
   - {cle: sexe, libelle: "Sexe"}
   - {cle: age, libelle: "Âge"}
   - {cle: debut_symptomes, libelle: "Début des symptômes"}
-  - {cle: date_confirmation, libelle: "Date de confirmation"}
+  - {cle: date_confirmation, libelle: "Date de confirmation"}   # seulement pour un cas « Confirmé » (pas probable / suspect)
   - {cle: issue, libelle: "État du cas"}

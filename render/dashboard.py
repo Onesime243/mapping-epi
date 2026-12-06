@@ -99,7 +99,7 @@ def render_svg(cases: List[Case], zone: str = "", titre: str = "") -> str:
                      f'font-weight="800">{K.esc(lab)}</text>'
                      f'<text x="{x:.1f}" y="{y + 13:.1f}" text-anchor="middle" fill="#fff" fill-opacity=".8" font-size="8">'
                      f'{K.esc(val(c.maladie))}</text></g>')
-        sub = [(K.ellipsize(f"{c.aire_sante or '?'} • {c.sexe} {c.age if c.age is not None else '?'} {val(c.age_unite)}", 150, 9.5, 600),
+        sub = [(K.ellipsize(f"{c.aire_sante or '?'} • {c.sexe} {c.age_texte()}", 150, 9.5, 600),
                 9.5, 600, theme.INK),
                ((tr("J0") + f" {c.debut_symptomes:%d/%m}") if c.debut_symptomes else tr("J0") + " ?", 9, 500, "#000000")]
         dx, dy = x - cx, y - cy
