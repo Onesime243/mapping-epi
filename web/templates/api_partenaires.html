@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ t("API partenaires") }} · E-Mapping DRC{% endblock %}
+{% block content %}
+<div class="row" style="justify-content:space-between; margin-bottom:10px">
+  <div>
+    <h1 style="margin:2px 0 0">{{ t("API partenaires") }}</h1>
+    <div class="muted" style="font-size:14px">{{ t("Partage contrôlé des feuilles de la liste des cas avec une autre application") }}</div>
+  </div>
+  <a class="btn primary" href="{{ url_for('api_partenaire_form') }}">{{ icone('plus', 16) }} {{ t("Nouvel accès API") }}</a>
+</div>
+<p class="hint">{{ tf("Chaque accès donne une clé à une seule application. Elle ne lit que les feuilles et les variables cochées, dans son périmètre, jusqu'à sa date d'expiration, avec au plus {n} demandes par heure. Elle ne peut rien modifier. Chaque appel est noté dans le journal ci-dessous.", n=limite) }}</p>
+
+<div class="card">
+  <h2>{{ t("Accès") }}</h2>
+  {% if acces %}<div class="tablewrap"><table class="list">
+    <thead><tr><th>{{ t("Application") }}</th><th>{{ t("Périmètre") }}</th><th>{{ t("Feuilles partagées") }}</th>
+      <th>{{ t("Expiration") }}</th><th>{{ t("État") }}</th><th>{{ t("Dernier usage") }}</th><th></th></tr></thead>
+    <tbody>{% for a in acces %}
+      {% set etat = "expire" if a.expire and a.etat == "actif" else a.etat %}
+      <tr{% if a.etat == "revoque" %} class="muted"{% endif %}>
+        <td><b>{{ a.nom }}</b>{% if a.contact %}<div class="muted" style="font-size:12.5px">{{ a.contact }}</div>{% endif %}
+          <div class="muted" style="font-size:12px">{{ tf("créé le {d} par {u}", d=a.cree_le[:10], u=a.cree_par) }}</div></td>
+        <td>{{ a.province or t("Toute la RDC") }}</td>
+        <td>{% for s, v in a.droits.items() %}<div>{{ t(noms[s]) }} <span class="muted">({{ tf("{n} variable(s)", n=v|length) }})</span></div>{% endfor %}</td>
+        <td>{{ a.expire_le }}</td>
+        <td><span class="pill {{ 'ro' if etat != 'actif' }}">{{ {"actif": t("Actif"), "suspendu": t("Suspendu"), "revoque": t("Révoqué"), "expire": t("Expiré")}[etat] }}</span></td>
+        <td class="muted">{{ (a.dernier_usage or "")[:16].replace("T", " ") or t("jamais") }}</td>
+        <td style="text-align:right; white-space:nowrap">{% if a.etat != "revoque" %}
+          <a class="btn small" href="{{ url_for('api_partenaire_form', aid=a.id) }}">{{ t("Modifier") }}</a>
+          <form method="post" action="{{ url_for('api_partenaire_etat', aid=a.id) }}" style="display:inline"><input type="hidden" name="csrf" value="{{ csrf }}">
+            <input type="hidden" name="etat" value="{{ 'actif' if a.etat == 'suspendu' else 'suspendu' }}">
+            <button class="btn small">{{ t("Réactiver") if a.etat == "suspendu" else t("Suspendre") }}</button></form>
+          <form method="post" action="{{ url_for('api_partenaire_etat', aid=a.id) }}" style="display:inline"
+                onsubmit="return confirm({{ t('Révoquer définitivement cet accès ? La clé ne fonctionnera plus jamais.')|tojson }})"><input type="hidden" name="csrf" value="{{ csrf }}">
+            <input type="hidden" name="etat" value="revoque"><button class="btn small danger">{{ t("Révoquer") }}</button></form>
+        {% endif %}</td>
+      </tr>{% endfor %}</tbody>
+  </table></div>{% else %}<p class="muted">{{ t("Aucun accès API : aucune application ne lit les données.") }}</p>{% endif %}
+</div>
+
+<div class="card" style="margin-top:14px">
+  <h2>{{ t("Journal des appels") }}</h2>
+  {% if journal %}<div class="tablewrap"><table class="list">
+    <thead><tr><th>{{ t("Date") }}</th><th>{{ t("Application") }}</th><th>{{ t("Feuille") }}</th><th>{{ t("Lignes") }}</th><th>{{ t("Résultat") }}</th><th>{{ t("Adresse IP") }}</th></tr></thead>
+    <tbody>{% set par_id = {} %}{% for a in acces %}{% set _ = par_id.update({a.id: a.nom}) %}{% endfor %}
+    {% for j in journal %}<tr>
+      <td class="muted">{{ j.quand.replace("T", " ") }}</td><td>{{ par_id.get(j.acces_id, t("clé inconnue")) }}</td>
+      <td>{{ t(noms[j.feuille]) if j.feuille in noms else j.feuille }}</td><td>{{ j.lignes }}</td>
+      <td>{% if j.statut == 200 %}<span class="pill">{{ t("Accepté") }}</span>{% else %}<span class="pill ro">{{ t("Refusé") }} ({{ j.statut }})</span> <span class="muted" style="font-size:12.5px">{{ t(j.motif) }}</span>{% endif %}</td>
+      <td class="muted">{{ j.ip }}</td></tr>{% endfor %}</tbody>
+  </table></div>{% else %}<p class="muted">{{ t("Aucun appel pour l'instant.") }}</p>{% endif %}
+</div>
+{% endblock %}

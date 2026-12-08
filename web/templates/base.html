@@ -96,6 +96,7 @@
           {% if droits.super %}<a href="{{ url_for('donnees_export', quoi='rapport-situation.docx', apercu=1) }}"><span class="fmt docx">DOCX</span>{{ t("Rapport de situation (Word)") }}</a>{% endif %}
           <a href="{{ url_for('donnees_page') }}"><span class="mi">{{ icone('box', 16) }}</span>{{ t("Échanger des fiches (paquet hors ligne)") }}</a>
           {% if droits.super %}<a href="{{ url_for('donnees_pyramide') }}"><span class="mi">{{ icone('layers', 16) }}</span>{{ t("Liste des structures sanitaires (ajouter une aire)") }}</a>{% endif %}
+          {% if droits.super %}<a href="{{ url_for('api_partenaires') }}"><span class="mi">{{ icone('link', 16) }}</span>{{ t("API partenaires (partage contrôlé)") }}</a>{% endif %}
           <a href="{{ url_for('donnees_doublons') }}"><span class="mi">{{ icone('copy', 16) }}</span>{{ t("Doublons possibles") }}</a>
           {% if droits.tdb %}<a href="{{ url_for('tableau_bord') }}?onglet=qualite"><span class="mi">{{ icone('check-square', 16) }}</span>{{ t("Qualité des données") }}</a>{% endif %}
         </div>

@@ -1116,6 +1116,156 @@ def create_app(store: storage.Store | None = None) -> Flask:
             return redirect(url_for("donnees_pyramide"))
         return render_template("pyramide.html", ajouts=list(reversed(pyramide.ajouts())))
 
+    # ------------------------------------------- API partenaires (super-administrateur seulement)
+    def _super_seul():
+        if not g.user.is_super:
+            abort(403)
+
+    def _form_droits() -> dict:
+        from core import api_partenaires as API
+        return {slug: request.form.getlist("v__" + slug) for slug, _n in API.FEUILLES
+                if request.form.get("f__" + slug)}
+
+    def _form_expiration():
+        try:
+            return date.fromisoformat(request.form.get("expire_le", "").strip())
+        except ValueError:
+            return None
+
+    def _provinces_api() -> list:
+        return sorted(pyramide.get().provinces(), key=pyramide.norm)
+
+    @app.route("/donnees/api")
+    @login_required
+    def api_partenaires():
+        from core import api_partenaires as API
+        _super_seul()
+        return render_template("api_partenaires.html", acces=API.liste(app.store), journal=API.journal(app.store, n=40),
+                               noms=API.NOMS, limite=API.LIMITE_HEURE)
+
+    @app.route("/donnees/api/nouveau", methods=["GET", "POST"])
+    @app.route("/donnees/api/<int:aid>", methods=["GET", "POST"])
+    @login_required
+    def api_partenaire_form(aid=None):
+        from core import api_partenaires as API
+        _super_seul()
+        a = API.un(app.store, aid) if aid else None
+        if aid and (not a or a["etat"] == "revoque"):
+            abort(404)
+        if request.method == "POST":
+            droits_, prov, exp = _form_droits(), request.form.get("province", "").strip(), _form_expiration()
+            if prov and pyramide.get().hors_liste(prov):
+                flash(tr("Province inconnue."), "err")
+                return redirect(request.path)
+            try:
+                if a:
+                    API.modifier(app.store, aid, droits_, prov, exp)
+                    log.info("API partenaire %s (%s) modifiée par %s : %s", aid, a["nom"], g.user.username,
+                             {k: len(v) for k, v in droits_.items()})
+                    flash(trf("Accès « {n} » mis à jour : la clé ne change pas.", n=a["nom"]), "ok")
+                    return redirect(url_for("api_partenaires"))
+                nid, cle = API.creer(app.store, request.form.get("nom", ""), request.form.get("contact", ""), prov,
+                                     droits_, exp, g.user.username)
+                log.info("API partenaire %s créée par %s : %s", nid, g.user.username, request.form.get("nom", ""))
+                r = Response(render_template("api_cle.html", cle=cle, a=API.un(app.store, nid), noms=API.NOMS,
+                                             base=_base_publique()))
+                r.headers["Cache-Control"] = "no-store"          # la clé n'est jamais gardée en cache
+                return r
+            except ValueError as exc:
+                flash(tr(str(exc)), "err")
+                a = dict(a or {}, nom=request.form.get("nom", ""), contact=request.form.get("contact", ""),
+                         province=prov, droits=droits_, expire_le=request.form.get("expire_le", ""))
+        defaut = (date.today() + timedelta(days=API.DUREE_DEFAUT)).isoformat()
+        return render_template("api_form.html", a=a, aid=aid, catalogue=API.catalogue(), feuilles=API.FEUILLES,
+                               sensibles=API.SENSIBLES, defaut=defaut, provinces=_provinces_api(),
+                               exp_min=(date.today() + timedelta(days=1)).isoformat(),
+                               exp_max=(date.today() + timedelta(days=API.DUREE_MAX)).isoformat())
+
+    @app.route("/donnees/api/<int:aid>/etat", methods=["POST"])
+    @login_required
+    def api_partenaire_etat(aid):
+        from core import api_partenaires as API
+        _super_seul()
+        etat = request.form.get("etat", "")
+        a = API.un(app.store, aid) or abort(404)
+        try:
+            API.changer_etat(app.store, aid, etat)
+        except ValueError:
+            abort(400)
+        log.info("API partenaire %s (%s) : état %s par %s", aid, a["nom"], etat, g.user.username)
+        flash({"actif": tr("Accès réactivé."), "suspendu": tr("Accès suspendu : la clé est refusée jusqu'à réactivation."),
+               "revoque": tr("Accès révoqué définitivement.")}[etat], "ok")
+        return redirect(url_for("api_partenaires"))
+
+    # ------------------------------------------- API partenaires : côté application (clé, lecture seule)
+    def _base_publique() -> str:
+        """Adresse du site pour la fiche d'aide (https derrière Caddy)."""
+        b = request.host_url.rstrip("/")
+        return b.replace("http://", "https://", 1) if os.environ.get("MAPPING_EPI_PUBLIC") == "1" else b
+
+    def _ip_client() -> str:
+        if os.environ.get("MAPPING_EPI_PUBLIC") == "1":          # derrière Caddy
+            return (request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or request.remote_addr or "?")
+        return request.remote_addr or "?"
+
+    def _api_json(data, statut=200):
+        r = Response(json.dumps(data, ensure_ascii=False, default=str), status=statut,
+                     mimetype="application/json; charset=utf-8")
+        r.headers["Cache-Control"] = "no-store"
+        return r
+
+    def _api_acces(feuille_: str):
+        from core import api_partenaires as API
+        auth = request.headers.get("Authorization", "")
+        try:
+            return API.authentifier(app.store, auth[7:] if auth.startswith("Bearer ") else ""), None
+        except API.Refus as r:
+            API.noter(app.store, r.aid, _ip_client(), feuille_, 0, r.statut, r.message)
+            return None, _api_json({"erreur": r.message}, r.statut)
+
+    def _cas_api() -> list:
+        return [r[3] for r in app.store.rows_full(None)
+                if not r[3].exemple() and (r[3].code_cas or "").strip() and OBL.complet(r[3])]
+
+    @app.route("/api/v1/feuilles")
+    def api_v1_feuilles():
+        from core import api_partenaires as API
+        a, refus = _api_acces("(liste)")
+        if refus:
+            return refus
+        API.noter(app.store, a["id"], _ip_client(), "(liste)", 0, 200)
+        base = _base_publique()
+        return _api_json({"application": a["nom"], "perimetre": a["province"] or "Toute la RDC",
+                          "expire_le": a["expire_le"], "limite_par_heure": API.LIMITE_HEURE,
+                          "feuilles": [{"id": s, "nom": API.NOMS[s], "variables": v, "adresse": f"{base}/api/v1/feuilles/{s}"}
+                                       for s, v in a["droits"].items()]})
+
+    @app.route("/api/v1/feuilles/<slug>")
+    def api_v1_feuille(slug):
+        from core import api_partenaires as API
+        a, refus = _api_acces(slug)
+        if refus:
+            return refus
+        try:
+            cols, lignes = API.feuille(a, slug, _cas_api())
+        except API.Refus as r:
+            API.noter(app.store, a["id"], _ip_client(), slug, 0, r.statut, r.message)
+            return _api_json({"erreur": r.message}, r.statut)
+        API.noter(app.store, a["id"], _ip_client(), slug, len(lignes), 200)
+        if request.args.get("format") == "csv":
+            import csv
+            buf = io.StringIO()
+            w = csv.writer(buf)
+            w.writerow(cols)
+            w.writerows(lignes)
+            r = Response("\ufeff" + buf.getvalue(), mimetype="text/csv; charset=utf-8")
+            r.headers["Content-Disposition"] = f'attachment; filename="{slug}.csv"'
+            r.headers["Cache-Control"] = "no-store"
+            return r
+        return _api_json({"feuille": slug, "nom": API.NOMS[slug], "perimetre": a["province"] or "Toute la RDC",
+                          "extrait_le": datetime.now().isoformat(timespec="seconds"), "n": len(lignes),
+                          "variables": cols, "lignes": [dict(zip(cols, l)) for l in lignes]})
+
     @app.route("/donnees/doublons")
     @login_required
     def donnees_doublons():

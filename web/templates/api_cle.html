@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ t("Clé API créée") }} · E-Mapping DRC{% endblock %}
+{% block content %}
+<a class="muted" href="{{ url_for('api_partenaires') }}">{{ t("← API partenaires") }}</a>
+<h1 style="margin:2px 0 6px">{{ tf("Accès « {n} » créé", n=a.nom) }}</h1>
+<div class="card" style="border:2px solid var(--warn)">
+  <h2>{{ t("Clé API : copiez-la maintenant") }}</h2>
+  <p class="hint">{{ t("Elle ne sera plus jamais affichée : le serveur n'en garde qu'une empreinte. Transmettez-la à l'équipe de l'application par un canal sûr (pas dans un groupe). Si elle est perdue ou divulguée, révoquez l'accès et créez-en un nouveau.") }}</p>
+  <div class="row" style="gap:8px; align-items:center">
+    <code id="api-cle" style="font-size:15px; padding:8px 10px; background:var(--accent-soft); border-radius:8px; word-break:break-all">{{ cle }}</code>
+    <button type="button" class="btn small" id="api-copier">{{ t("Copier") }}</button>
+  </div>
+</div>
+<div class="card" style="margin-top:14px">
+  <h2>{{ t("Ce que l'application peut lire") }}</h2>
+  <p>{{ t("Périmètre") }} : <b>{{ a.province or t("Toute la RDC") }}</b> · {{ t("expiration") }} : <b>{{ a.expire_le }}</b></p>
+  <ul>{% for s, v in a.droits.items() %}<li><b>{{ t(noms[s]) }}</b> (<code>{{ s }}</code>) : {{ v|join(", ") }}</li>{% endfor %}</ul>
+</div>
+<div class="card" style="margin-top:14px">
+  <h2>{{ t("Fiche d'aide pour l'équipe de l'application") }}</h2>
+  <p class="hint">{{ t("Lecture seule, en HTTPS, clé dans l'en-tête Authorization. Réponse en JSON (ou CSV avec ?format=csv). Seules les fiches complètes et enregistrées sont transmises, avec les noms de variables du classeur Excel.") }}</p>
+  <pre style="white-space:pre-wrap; font-size:13px"># {{ t("feuilles et variables autorisées") }}
+curl -H "Authorization: Bearer mapi_…" {{ base }}/api/v1/feuilles
+
+# {{ t("lignes d'une feuille (JSON)") }}
+curl -H "Authorization: Bearer mapi_…" {{ base }}/api/v1/feuilles/{{ (a.droits|list)[0] }}
+
+# {{ t("même feuille en CSV") }}
+curl -H "Authorization: Bearer mapi_…" "{{ base }}/api/v1/feuilles/{{ (a.droits|list)[0] }}?format=csv" -o {{ (a.droits|list)[0] }}.csv</pre>
+  <p class="hint">{{ t("Codes de réponse : 200 accepté ; 401 clé absente ou invalide ; 403 accès suspendu, révoqué, expiré ou feuille non partagée ; 404 feuille inconnue ; 429 trop de demandes (attendre une heure).") }}</p>
+</div>
+<p style="margin-top:14px"><a class="btn primary" href="{{ url_for('api_partenaires') }}">{{ t("J'ai copié la clé : retour à la liste") }}</a></p>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('api-copier').addEventListener('click', async e => {
+  try { await navigator.clipboard.writeText(document.getElementById('api-cle').textContent.trim()); e.target.textContent = {{ t("Copiée")|tojson }}; } catch (_) {}
+});
+</script>
+{% endblock %}

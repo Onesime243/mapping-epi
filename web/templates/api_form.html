@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{{ t("Accès API") }} · E-Mapping DRC{% endblock %}
+{% block content %}
+<a class="muted" href="{{ url_for('api_partenaires') }}">{{ t("← API partenaires") }}</a>
+<h1 style="margin:2px 0 6px">{{ tf("Modifier l'accès « {n} »", n=a.nom) if aid else t("Nouvel accès API") }}</h1>
+<p class="hint">{{ t("Cochez les feuilles à partager puis, dans chacune, les variables. Rien n'est partagé par défaut : seules les variables cochées sortent. Les variables marquées « sensible » identifient un cas ou un agent : ne les cochez que si l'application en a vraiment besoin.") }}</p>
+<form method="post" id="api-form"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="card">
+    <div class="grid">
+      <div><label class="f">{{ t("Nom de l'application *") }}</label>
+        <input name="nom" required maxlength="80" value="{{ a.nom if a else '' }}" {{ 'disabled' if aid }} placeholder="{{ t('ex. Tableau de bord OMS') }}"></div>
+      <div><label class="f">{{ t("Contact (structure, personne)") }}</label>
+        <input name="contact" maxlength="120" value="{{ a.contact if a else '' }}" {{ 'disabled' if aid }}></div>
+      <div><label class="f">{{ t("Périmètre") }}</label>
+        <select name="province"><option value="">{{ t("Toute la RDC") }}</option>
+          {% for p in provinces %}<option value="{{ p }}" {{ 'selected' if a and a.province == p }}>{{ p }}</option>{% endfor %}</select></div>
+      <div><label class="f">{{ t("Date d'expiration *") }}</label>
+        <input type="date" name="expire_le" required min="{{ exp_min }}" max="{{ exp_max }}" value="{{ a.expire_le if a and a.expire_le else defaut }}"></div>
+    </div>
+  </div>
+  {% for slug, nom in feuilles %}{% set choisis = (a.droits.get(slug) if a and a.droits else []) or [] %}
+  <fieldset class="card api-feuille" style="margin-top:12px" data-slug="{{ slug }}">
+    <legend class="row" style="gap:10px; align-items:center">
+      <label class="api-f"><input type="checkbox" name="f__{{ slug }}" value="1" {{ 'checked' if choisis }}> <b>{{ t(nom) }}</b></label>
+      <span class="muted api-compte"></span>
+    </legend>
+    <div class="api-vars"{% if not choisis %} hidden{% endif %}>
+      <div class="row" style="gap:8px; margin-bottom:8px">
+        <button type="button" class="btn small" data-tout="1">{{ t("Tout cocher") }}</button>
+        <button type="button" class="btn small" data-tout="0">{{ t("Tout décocher") }}</button>
+        <input type="search" class="api-filtre" placeholder="{{ t('Filtrer les variables…') }}" style="max-width:240px">
+      </div>
+      <div class="api-grille">{% for v in catalogue[slug] %}
+        <label class="api-v{{ ' sensible' if v in sensibles }}"><input type="checkbox" name="v__{{ slug }}" value="{{ v }}" {{ 'checked' if v in choisis }}>
+          <span>{{ v }}</span>{% if v in sensibles %} <span class="pill ro">{{ t("sensible") }}</span>{% endif %}</label>{% endfor %}
+      </div>
+      {% if slug == "symptomes-par-date" %}<p class="hint">{{ t("« _N » : une colonne par étape du parcours (date_1, date_2…), autorisées ensemble.") }}</p>{% endif %}
+    </div>
+  </fieldset>{% endfor %}
+  <div class="row" style="gap:10px; margin-top:14px">
+    <button class="btn primary">{{ t("Enregistrer les droits") if aid else t("Créer l'accès et afficher la clé") }}</button>
+    <a class="btn" href="{{ url_for('api_partenaires') }}">{{ t("Annuler") }}</a>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll('.api-feuille').forEach(fs => {
+  const f = fs.querySelector('input[name^="f__"]'), zone = fs.querySelector('.api-vars'), compte = fs.querySelector('.api-compte');
+  const cases = () => [...fs.querySelectorAll('input[name^="v__"]')];
+  const maj = () => {
+    zone.hidden = !f.checked;
+    const n = cases().filter(c => c.checked).length;
+    compte.textContent = f.checked ? n + ' / ' + cases().length + ' ' + {{ t("variable(s) partagée(s)")|tojson }} : {{ t("non partagée")|tojson }};
+  };
+  f.addEventListener('change', maj);
+  fs.addEventListener('change', maj);
+  fs.querySelectorAll('[data-tout]').forEach(b => b.addEventListener('click', () => {
+    cases().filter(c => !c.closest('label').hidden).forEach(c => { c.checked = b.dataset.tout === '1'; }); maj();
+  }));
+  fs.querySelector('.api-filtre').addEventListener('input', e => {
+    const q = e.target.value.toLowerCase();
+    cases().forEach(c => { c.closest('label').hidden = q && !c.value.toLowerCase().includes(q); });
+  });
+  maj();
+});
+document.getElementById('api-form').addEventListener('submit', e => {
+  const ok = [...document.querySelectorAll('.api-feuille')].some(fs => fs.querySelector('input[name^="f__"]').checked
+    && fs.querySelector('input[name^="v__"]:checked'));
+  if (!ok) { e.preventDefault(); alert({{ t("Cochez au moins une feuille et une variable à partager.")|tojson }}); }
+});
+</script>
+{% endblock %}

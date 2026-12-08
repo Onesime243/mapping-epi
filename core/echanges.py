@@ -196,6 +196,11 @@ def _ligne(c: Case) -> list:
 
 
 def liste_cas_xlsx(cases: List[Case], path: Path | str, perimetre: str = "") -> None:
+    liste_cas_classeur(cases, perimetre).save(str(path))
+
+
+def liste_cas_classeur(cases: List[Case], perimetre: str = ""):
+    """Classeur « Liste des cas » (7 feuilles) ; aussi lu par l'API partenaires (core/api_partenaires.py)."""
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.utils import get_column_letter
@@ -223,7 +228,7 @@ def liste_cas_xlsx(cases: List[Case], path: Path | str, perimetre: str = "") -> 
     ws.auto_filter.ref = f"A2:{get_column_letter(len(COLONNES))}{max(2, ws.max_row)}"
     _feuille_modelisation(wb, tri)
     _feuilles_symptomes(wb, tri)
-    wb.save(str(path))
+    return wb
 
 
 # ---------------------------------------------------------------------------
