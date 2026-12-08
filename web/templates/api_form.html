@@ -18,25 +18,29 @@
         <input type="date" name="expire_le" required min="{{ exp_min }}" max="{{ exp_max }}" value="{{ a.expire_le if a and a.expire_le else defaut }}"></div>
     </div>
   </div>
+  <h2 style="margin:18px 0 8px">{{ t("Feuilles à partager") }}</h2>
+  <div class="api-liste">
   {% for slug, nom in feuilles %}{% set choisis = (a.droits.get(slug) if a and a.droits else []) or [] %}
-  <fieldset class="card api-feuille" style="margin-top:12px" data-slug="{{ slug }}">
-    <legend class="row" style="gap:10px; align-items:center">
-      <label class="api-f"><input type="checkbox" name="f__{{ slug }}" value="1" {{ 'checked' if choisis }}> <b>{{ t(nom) }}</b></label>
-      <span class="muted api-compte"></span>
-    </legend>
+  <section class="api-feuille{{ ' on' if choisis }}" data-slug="{{ slug }}">
+    <label class="api-tete">
+      <input type="checkbox" name="f__{{ slug }}" value="1" {{ 'checked' if choisis }}>
+      <span class="api-titre"><b>{{ t(nom) }}</b><small class="muted">{{ t(descriptions[slug]) }}</small></span>
+      <span class="api-compte"></span>
+    </label>
     <div class="api-vars"{% if not choisis %} hidden{% endif %}>
-      <div class="row" style="gap:8px; margin-bottom:8px">
+      <div class="api-outils">
         <button type="button" class="btn small" data-tout="1">{{ t("Tout cocher") }}</button>
         <button type="button" class="btn small" data-tout="0">{{ t("Tout décocher") }}</button>
-        <input type="search" class="api-filtre" placeholder="{{ t('Filtrer les variables…') }}" style="max-width:240px">
+        <input type="search" class="api-filtre" placeholder="{{ t('Filtrer les variables…') }}">
       </div>
       <div class="api-grille">{% for v in catalogue[slug] %}
         <label class="api-v{{ ' sensible' if v in sensibles }}"><input type="checkbox" name="v__{{ slug }}" value="{{ v }}" {{ 'checked' if v in choisis }}>
           <span>{{ v }}</span>{% if v in sensibles %} <span class="pill ro">{{ t("sensible") }}</span>{% endif %}</label>{% endfor %}
       </div>
-      {% if slug == "symptomes-par-date" %}<p class="hint">{{ t("« _N » : une colonne par étape du parcours (date_1, date_2…), autorisées ensemble.") }}</p>{% endif %}
+      {% if slug == "symptomes-par-date" %}<p class="hint" style="margin:8px 0 0">{{ t("« _N » : une colonne par étape du parcours (date_1, date_2…), autorisées ensemble.") }}</p>{% endif %}
     </div>
-  </fieldset>{% endfor %}
+  </section>{% endfor %}
+  </div>
   <div class="row" style="gap:10px; margin-top:14px">
     <button class="btn primary">{{ t("Enregistrer les droits") if aid else t("Créer l'accès et afficher la clé") }}</button>
     <a class="btn" href="{{ url_for('api_partenaires') }}">{{ t("Annuler") }}</a>
@@ -50,8 +54,11 @@ document.querySelectorAll('.api-feuille').forEach(fs => {
   const cases = () => [...fs.querySelectorAll('input[name^="v__"]')];
   const maj = () => {
     zone.hidden = !f.checked;
+    fs.classList.toggle('on', f.checked);
     const n = cases().filter(c => c.checked).length;
-    compte.textContent = f.checked ? n + ' / ' + cases().length + ' ' + {{ t("variable(s) partagée(s)")|tojson }} : {{ t("non partagée")|tojson }};
+    compte.textContent = f.checked ? n + ' / ' + cases().length + ' ' + {{ t("variable(s) partagée(s)")|tojson }}
+      : cases().length + ' ' + {{ t("variable(s) · non partagée")|tojson }};
+    compte.classList.toggle('vide', f.checked && !n);
   };
   f.addEventListener('change', maj);
   fs.addEventListener('change', maj);

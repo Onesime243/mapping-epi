@@ -68,4 +68,12 @@ EN = {
     "Feuille non partagée avec cette application.": "Sheet not shared with this application.",
     "Feuille inconnue.": "Unknown sheet.",
     "Clé API absente ou invalide (en-tête Authorization: Bearer mapi_…).": "Missing or invalid API key (header Authorization: Bearer mapi_…).",
+    "Feuilles à partager": "Sheets to share", "variable(s) · non partagée": "variable(s) · not shared",
+    "Une ligne par cas : lieu, âge, sexe, dates clés, état, contacts, risque.": "One row per case: place, age, sex, key dates, status, contacts, risk.",
+    "Une ligne par cas : variables codées pour l'analyse et la modélisation.": "One row per case: coded variables for analysis and modelling.",
+    "Dictionnaire : nom et description de chaque variable de la modélisation.": "Dictionary: name and description of each modelling variable.",
+    "Une ligne par cas : 1 / 0 pour chaque symptôme dans chaque phase.": "One row per case: 1 / 0 for each symptom in each phase.",
+    "Une ligne par cas : date, symptômes, jour et phase de chaque étape.": "One row per case: date, symptoms, day and phase of each step.",
+    "Une ligne par symptôme cité : phase, date et source.": "One row per symptom reported: phase, date and source.",
+    "Symptômes les plus fréquents par phase (nombre et pourcentage de cas).": "Most frequent symptoms by phase (number and percentage of cases).",
 }

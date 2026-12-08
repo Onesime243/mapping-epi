@@ -1177,6 +1177,7 @@ def create_app(store: storage.Store | None = None) -> Flask:
                          province=prov, droits=droits_, expire_le=request.form.get("expire_le", ""))
         defaut = (date.today() + timedelta(days=API.DUREE_DEFAUT)).isoformat()
         return render_template("api_form.html", a=a, aid=aid, catalogue=API.catalogue(), feuilles=API.FEUILLES,
+                               descriptions=API.DESCRIPTIONS,
                                sensibles=API.SENSIBLES, defaut=defaut, provinces=_provinces_api(),
                                exp_min=(date.today() + timedelta(days=1)).isoformat(),
                                exp_max=(date.today() + timedelta(days=API.DUREE_MAX)).isoformat())

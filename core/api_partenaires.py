@@ -33,6 +33,15 @@ FEUILLES: List[Tuple[str, str]] = [
     ("frequence-par-phase", "Fréquence par phase"),
 ]
 NOMS = dict(FEUILLES)
+DESCRIPTIONS = {
+    "liste-des-cas": "Une ligne par cas : lieu, âge, sexe, dates clés, état, contacts, risque.",
+    "modelisation": "Une ligne par cas : variables codées pour l'analyse et la modélisation.",
+    "variables": "Dictionnaire : nom et description de chaque variable de la modélisation.",
+    "symptomes-par-phase": "Une ligne par cas : 1 / 0 pour chaque symptôme dans chaque phase.",
+    "symptomes-par-date": "Une ligne par cas : date, symptômes, jour et phase de chaque étape.",
+    "symptomes-detail": "Une ligne par symptôme cité : phase, date et source.",
+    "frequence-par-phase": "Symptômes les plus fréquents par phase (nombre et pourcentage de cas).",
+}
 # variables qui identifient un cas ou un agent : signalées dans la page, jamais cochées d'office
 SENSIBLES = {"N° EPID", "ID du cas source", "Modifiée par", "id_cas", "id_cas_source"}
 _RANG = re.compile(r"_(\d+)$")
