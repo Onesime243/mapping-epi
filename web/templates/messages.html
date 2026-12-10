@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ t("Messages") }} · E-Mapping DRC{% endblock %}
+{% block content %}
+<div class="row" style="justify-content:space-between; margin-bottom:10px">
+  <div>
+    <a class="muted" href="{{ url_for('home') }}">{{ t("← Accueil") }}</a>
+    <h1 style="margin:2px 0 0">{{ t("Messages") }}</h1>
+    <div class="muted" style="font-size:14px">{{ t("Mappings partagés avec vous, passations et fiches complétées par vos collègues") }}</div>
+  </div>
+  {% if n_messages %}<form method="post" action="{{ url_for('messages_tout_lu') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn">{{ t("Tout marquer comme lu") }}</button></form>{% endif %}
+</div>
+<div class="card" style="padding:0; overflow:hidden">
+  {% for m in messages %}
+  <a class="msg{{ ' nonlu' if not m.lu_le }}" href="{{ url_for('lire_message', mid=m.id) }}">
+    <span class="msg-ic">{{ icone('people' if m.type == 'partage' else ('arrow' if m.type == 'passation' else 'edit'), 17) }}</span>
+    <span class="msg-corps"><b>{{ t(m.titre) }}</b><p>{{ m.texte }}</p></span>
+    <span class="msg-date">{{ m.cree_le[:16].replace("T", " ") }}{% if not m.lu_le %}<br><span class="pill">{{ t("nouveau") }}</span>{% endif %}</span>
+  </a>
+  {% else %}
+  <p class="muted" style="padding:16px">{{ t("Aucun message. Quand un collègue partage un mapping avec vous, il apparaît ici.") }}</p>
+  {% endfor %}
+</div>
+{% endblock %}

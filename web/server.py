@@ -243,7 +243,18 @@ def create_app(store: storage.Store | None = None) -> Flask:
                 "credits": credits, "lang": lg, "langues": I18N.LANGUES, "t": lambda s: I18N.t(s, lg),
                 "tf": lambda s, **kw: I18N.t(s, lg).format(**kw),
                 "droits": droits(getattr(g, "user", None) or current_user()), "vues_tdb": TBX.VUES,
-                "evigilis_url": os.environ.get("MAPPING_EPI_EVIGILIS_URL", "https://e-vigilis.37-27-154-249.sslip.io/").strip()}
+                "evigilis_url": os.environ.get("MAPPING_EPI_EVIGILIS_URL", "https://e-vigilis.37-27-154-249.sslip.io/").strip(),
+                "n_messages": _n_messages()}
+
+    def _n_messages() -> int:
+        u = getattr(g, "user", None) or current_user()
+        if not u:
+            return 0
+        from core import partages as PART
+        try:
+            return PART.non_lus(app.store, u.username)
+        except Exception:                      # la cloche ne doit jamais empêcher une page de s'afficher
+            return 0
 
     @app.route("/langue/<code>")
     def choisir_langue(code):
@@ -267,7 +278,9 @@ def create_app(store: storage.Store | None = None) -> Flask:
 
     def access() -> Access:
         if "access" not in g:
-            g.access = Access(g.user, {u.username: u for u in app.users.list()})
+            from core import partages as PART
+            g.access = Access(g.user, {u.username: u for u in app.users.list()},
+                              PART.droits_de(app.store, g.user.username))
         return g.access
 
     def get_case(cid: str, edit: bool = False) -> Case:
@@ -276,7 +289,8 @@ def create_app(store: storage.Store | None = None) -> Flask:
         br = app.store.load_brouillon(cid)
         if br and (not c or br[1] == g.user.username):
             # brouillon (champs obligatoires manquants) : visible par son auteur et les administrateurs
-            if not c and br[1] != g.user.username and not g.user.is_admin:
+            if not c and br[1] != g.user.username and not g.user.is_admin \
+                    and cid not in access().partage_edition and cid not in access().partage_lecture:
                 abort(403)
             g.brouillon = True
             if not c:
@@ -1499,9 +1513,15 @@ def create_app(store: storage.Store | None = None) -> Flask:
         acc = access()
         owner = g.case_owner
         owner_user = app.users.get(owner) if owner else None
+        from core import partages as PART
+        equipe = [] if c.exemple() else PART.du_cas(app.store, cid)
+        noms = {u.username: u.nom for u in app.users.list()}
         return render_template("editor.html", case=c, visuals=VISUALS, readonly=not acc.can_edit(c, owner),
-                               exemple=c.exemple(),
-                               can_delete=acc.can_delete(c, owner),
+                               exemple=c.exemple(), peut_partager=acc.can_edit(c, owner) and not c.exemple(),
+                               equipe=[dict(p, nom_a=noms.get(p["a"], p["a"])) for p in equipe if p["mode"] == "partage"],
+                               passee=cid in acc.partage_lecture and owner != g.user.username,
+                               partagee_avec_moi=cid in acc.partage_edition and owner != g.user.username,
+                               can_delete=acc.can_delete(c, owner) and (g.user.is_admin or not _fiche_partagee(cid)),
                                owner_label=(owner_user.nom if owner_user else owner) or tr("application de bureau"),
                                # traductions du formulaire (editor.js : T("…")) ; vide en français
                                i18n_fiche=(LGF.dictionnaire() if LGF.actuelle() == "en" else {}))
@@ -1591,6 +1611,8 @@ def create_app(store: storage.Store | None = None) -> Flask:
     @login_required
     def delete_case(cid):
         c = get_case(cid)
+        if _fiche_partagee(cid) and not g.user.is_admin:
+            abort(403)                  # fiche partagée ou passée : seule l'administration la supprime
         if g.brouillon and not app.store.load(cid):
             app.store.delete_brouillon(cid)
             flash(tr("Brouillon supprimé."), "ok")
@@ -1667,6 +1689,7 @@ def create_app(store: storage.Store | None = None) -> Flask:
         if manque:
             # enregistrement refusé : la saisie est gardée en brouillon (la fiche officielle ne change pas)
             app.store.save_brouillon(new, g.case_owner if not app.store.load(cid) else g.user.username)
+            _prevenir_partage(new)
             return jsonify(ok=True, brouillon=True, obligatoires=manque, message=OBL.message(manque),
                            saved_at=new.modifie_le.isoformat(), controls=controls(new),
                            case=new.model_dump(mode="json") if request.args.get("echo") else None)
@@ -1674,8 +1697,141 @@ def create_app(store: storage.Store | None = None) -> Flask:
         app.store.save(new, version=version or premiere, auteur=g.user.username,
                        commentaire=(request.args.get("commentaire", "")[:200] or ("Création (web)" if premiere else "")),
                        owner=(g.case_owner or g.user.username) if premiere else None)
+        _prevenir_partage(new)
         return jsonify(ok=True, brouillon=False, obligatoires=[], saved_at=new.modifie_le.isoformat(),
                        controls=controls(new), case=new.model_dump(mode="json") if request.args.get("echo") else None)
+
+    def _fiche_partagee(cid: str) -> bool:
+        from core import partages as PART
+        return bool(PART.du_cas(app.store, cid, actifs=False))
+
+    def _prevenir_partage(c: Case) -> None:
+        if c.id in access().partage_edition:
+            from core import partages as PART
+            PART.premiere_modification(app.store, c, g.user.username, g.user.nom)
+
+    # ------------------------------------------- partage d'un mapping / passation (changement de structure)
+    def _structure(u) -> str:
+        """« AS Dingila, ZS Ganga (Bas-Uele) » : la structure d'un compte, pour les messages et la chronologie."""
+        if not u:
+            return ""
+        morceaux = []
+        if u.niveau == "aire" and u.aire:
+            morceaux.append(f"AS {u.aire}")
+        if u.zs and u.niveau in ("aire", "zone"):
+            morceaux.append(f"ZS {u.zs}")
+        if u.province:
+            morceaux.append(u.province if morceaux else tr("Province") + " " + u.province)
+        if not morceaux:
+            return tr("Niveau national")
+        return ", ".join(morceaux[:2]) + (f" ({morceaux[2]})" if len(morceaux) > 2 else "")
+
+    def _destinataires_possibles() -> list:
+        return [u for u in app.users.list() if u.actif and not u.is_partenaire and u.username != g.user.username]
+
+    @app.route("/api/destinataires")
+    @login_required
+    def api_destinataires():
+        if g.user.is_partenaire:
+            abort(403)
+        return jsonify([{"u": u.username, "nom": u.nom, "niveau": u.niveau, "province": u.province, "zs": u.zs,
+                         "aire": u.aire, "structure": _structure(u)} for u in _destinataires_possibles()])
+
+    def _peut_passer_la_main(c: Case, owner: str) -> bool:
+        # le responsable, sa ZS ou un administrateur ; pas un simple destinataire d'un partage
+        return Access(g.user, {u.username: u for u in app.users.list()}).can_edit(c, owner)
+
+    @app.route("/cas/<cid>/partager", methods=["GET", "POST"])
+    @login_required
+    def partager_cas(cid):
+        from core import partages as PART
+        c = get_case(cid, edit=True)
+        owner = g.case_owner
+        users = {u.username: u for u in app.users.list()}
+        passation_ok = _peut_passer_la_main(c, owner)
+        if request.method == "POST":
+            mode = request.form.get("mode", "partage")
+            choisis = [x for x in dict.fromkeys(request.form.getlist("destinataires")) if x]
+            valides = {u.username for u in _destinataires_possibles()}
+            try:
+                if any(x not in valides for x in choisis):
+                    raise ValueError(tr("Destinataire inconnu ou inactif."))
+                if mode == "passation" and not passation_ok:
+                    raise ValueError(tr("Seul le responsable de la fiche, sa zone de santé ou un administrateur peut passer la main."))
+                if mode == "passation" and owner in choisis:
+                    raise ValueError(tr("Cette personne est déjà responsable de la fiche."))
+                ids = PART.partager(app.store, c, g.user.username, choisis, mode,
+                                    request.form.get("motif", ""), request.form.get("message", ""),
+                                    g.user.nom, _structure(g.user))
+            except ValueError as exc:
+                flash(tr(str(exc)), "err")
+                return redirect(url_for("partager_cas", cid=cid))
+            if not ids:
+                flash(tr("Ces personnes ont déjà accès à cette fiche."), "err")
+                return redirect(url_for("partager_cas", cid=cid))
+            noms = ", ".join(users[x].nom for x in choisis if x in users)
+            log.info("Fiche %s : %s par %s vers %s", cid, mode, g.user.username, ",".join(choisis))
+            if mode == "passation":
+                dest = users.get(choisis[0])
+                if request.form.get("etape") == "1":
+                    struct = _structure(dest)
+                    c.events.append(Event(type="Référence", titre=trf("Transfert vers {s}", s=struct), lieu=struct,
+                                          date_debut=date.today(), description=tr("Étape ajoutée lors de la passation de la fiche.")))
+                    if g.brouillon:
+                        app.store.save_brouillon(c, choisis[0])
+                    else:
+                        app.store.save(c, version=True, auteur=g.user.username,
+                                       commentaire=f"Passation à {choisis[0]}")
+                flash(trf("Fiche passée à {n} : cette personne en est maintenant responsable. Vous gardez la lecture.", n=noms), "ok")
+                return redirect(url_for("editor", cid=cid))
+            flash(trf("Mapping partagé avec {n} : un message a été déposé dans sa boîte.", n=noms), "ok")
+            return redirect(url_for("partager_cas", cid=cid))
+        equipe = [dict(p, nom_a=users[p["a"]].nom if p["a"] in users else p["a"],
+                       nom_de=users[p["de"]].nom if p["de"] in users else p["de"],
+                       structure_a=_structure(users.get(p["a"])))
+                  for p in PART.du_cas(app.store, cid, actifs=False)]
+        o = users.get(owner)
+        return render_template("partager.html", c=c, cid=cid, equipe=equipe, motifs=PART.MOTIFS,
+                               responsable=(o.nom if o else owner or "?"), structure_resp=_structure(o),
+                               passation_ok=passation_ok, moi=g.user.username, owner=owner)
+
+    @app.route("/cas/<cid>/partages/<int:pid>/retirer", methods=["POST"])
+    @login_required
+    def retirer_partage(cid, pid):
+        from core import partages as PART
+        c = get_case(cid)
+        p = next((x for x in PART.du_cas(app.store, cid) if x["id"] == pid), None)
+        if not p or not (p["de"] == g.user.username or g.case_owner == g.user.username or g.user.is_admin):
+            abort(403)
+        if PART.retirer(app.store, pid, g.user.username):
+            log.info("Fiche %s : partage %s retiré par %s", cid, pid, g.user.username)
+            flash(tr("Partage retiré : cette personne ne voit plus la fiche."), "ok")
+        return redirect(url_for("partager_cas", cid=c.id))
+
+    @app.route("/messages")
+    @login_required
+    def messages_page():
+        from core import partages as PART
+        users = {u.username: u for u in app.users.list()}
+        return render_template("messages.html", messages=PART.messages(app.store, g.user.username),
+                               noms={k: u.nom for k, u in users.items()})
+
+    @app.route("/messages/<int:mid>")
+    @login_required
+    def lire_message(mid):
+        from core import partages as PART
+        m = PART.lire(app.store, mid, g.user.username) or abort(404)
+        if m["case_id"] and app.store.load(m["case_id"]) is None and app.store.load_brouillon(m["case_id"]) is None:
+            flash(tr("Cette fiche a été supprimée."), "err")
+            return redirect(url_for("messages_page"))
+        return redirect(url_for("editor", cid=m["case_id"])) if m["case_id"] else redirect(url_for("messages_page"))
+
+    @app.route("/messages/tout-lu", methods=["POST"])
+    @login_required
+    def messages_tout_lu():
+        from core import partages as PART
+        PART.tout_lu(app.store, g.user.username)
+        return redirect(url_for("messages_page"))
 
     def _lieu_deja_connu(cid: str, new: Case) -> bool:
         """Lieu identique à celui déjà enregistré (fiche, brouillon) ou au périmètre du compte."""

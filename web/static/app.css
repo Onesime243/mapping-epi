@@ -963,7 +963,8 @@ footer.signature .wrap { display: grid; grid-template-columns: minmax(260px, 1.3
 
 /* âge en années + mois (bébés de moins d'un an) */
 .age-duo { display: flex; align-items: center; gap: 6px; }
-.age-duo input { width: 5.5em; min-width: 0; flex: 0 1 auto; }
+.age-duo { flex-wrap: wrap; }
+.age-duo input { width: 4.6em; min-width: 0; flex: 0 1 auto; }
 .age-duo span { font-size: 13px; }
 
 /* API partenaires : choix des feuilles et des variables */
@@ -988,3 +989,56 @@ footer.signature .wrap { display: grid; grid-template-columns: minmax(260px, 1.3
 .api-v span:first-of-type { overflow-wrap: anywhere; }
 .api-v .pill { font-size: 10.5px; padding: 1px 6px; }
 @media (max-width: 640px) { .api-tete { flex-wrap: wrap; } .api-compte { width: 100%; padding-left: 30px; } .api-vars { padding-left: 16px; } .api-outils .api-filtre { margin-left: 0; max-width: none; } }
+
+/* pied de page centré, à la manière d'E-Vigilis DRC */
+footer.signature.pied2 { padding: 26px 0 28px; }
+footer.signature.pied2 .wrap { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0; max-width: 1180px; }
+.pied2-sceau { width: 64px; height: 64px; object-fit: contain; margin-bottom: 6px; }
+.pied2-nom { font-size: 30px; font-weight: 800; color: #3E7BE6; letter-spacing: -.01em; line-height: 1.15; }
+.pied2-sgi { font-size: 17px; font-weight: 600; color: var(--text); margin-top: 2px; }
+.pied2-devise { font-size: 15px; color: var(--muted); margin-top: 2px; letter-spacing: .02em; }
+.pied2-trait { width: 100%; border: 0; border-top: 1px solid var(--border); margin: 14px 0 12px; }
+.pied2-auteur { font-size: 15.5px; color: var(--text); }
+.pied2-auteur b { font-weight: 700; } .pied2-qui { color: #2D5A87; } .pied2-barre { font-weight: 300; margin: 0 4px; }
+.pied2-ligne { font-size: 14.5px; color: var(--muted); margin-top: 4px; }
+.pied2-drapeau { display: flex; width: 240px; height: 5px; border-radius: 3px; overflow: hidden; margin: 12px 0 10px; }
+.pied2-drapeau i { flex: 1; } .pied2-drapeau i:nth-child(1) { background: #3E7BE6; } .pied2-drapeau i:nth-child(2) { background: #C0302B; } .pied2-drapeau i:nth-child(3) { background: #F2CF3E; }
+.pied2-contact { font-size: 13.5px; color: var(--muted); } .pied2-contact a { color: #2D5A87; text-decoration: none; }
+.pied2-contact a:hover { text-decoration: underline; }
+:root[data-theme="dark"] .pied2-nom { color: #7FA9F5; } :root[data-theme="dark"] .pied2-qui, :root[data-theme="dark"] .pied2-contact a { color: #8FB8F0; }
+@media (max-width: 640px) { .pied2-nom { font-size: 24px; } .pied2-sgi { font-size: 15px; } .pied2-auteur { font-size: 14px; } .pied2-ligne { font-size: 13px; } }
+
+/* cloche des messages (partage de mappings) */
+.cloche { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; color: var(--muted); text-decoration: none; border: 1px solid var(--border); background: var(--panel); }
+.cloche:hover { color: var(--accent); border-color: var(--accent); }
+.cloche.active { color: var(--accent); }
+.cloche-n { position: absolute; top: -5px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: #C0302B; color: #fff; font-size: 11px; font-weight: 700; line-height: 18px; text-align: center; }
+/* page de partage */
+.part-equipe { display: grid; gap: 6px; }
+.part-membre { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; }
+.part-membre .avatar { flex: none; }
+.part-membre .qui { flex: 1; min-width: 0; } .part-membre .qui small { display: block; color: var(--muted); }
+.part-membre.retire { opacity: .55; }
+.part-modes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.part-mode { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; cursor: pointer; margin: 0; text-transform: none; letter-spacing: 0; font-weight: 400; }
+.part-mode input { margin-top: 3px; width: auto; flex: none; }
+.part-mode b { display: block; font-size: 15px; color: var(--text); } .part-mode small { color: var(--muted); font-size: 13px; }
+.part-mode:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.part-mode.off { opacity: .5; cursor: not-allowed; }
+.part-filtres { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
+.part-liste { max-height: 300px; overflow: auto; border: 1px solid var(--border); border-radius: 10px; }
+.part-dest { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-bottom: 1px solid var(--border); cursor: pointer; margin: 0; text-transform: none; letter-spacing: 0; font-weight: 400; }
+.part-dest:last-child { border-bottom: 0; } .part-dest input { width: auto; margin: 0; flex: none; }
+.part-dest small { color: var(--muted); display: block; } .part-dest[hidden] { display: none; }
+.part-dest:has(input:checked) { background: var(--accent-soft); }
+/* messagerie */
+.msg { display: flex; gap: 12px; padding: 12px 14px; border-bottom: 1px solid var(--border); text-decoration: none; color: var(--text); }
+.msg:hover { background: var(--accent-soft); } .msg.nonlu { background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.msg .msg-ic { flex: none; width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--accent-soft); color: var(--accent); }
+.msg .msg-corps { flex: 1; min-width: 0; } .msg .msg-corps p { margin: 2px 0 0; white-space: pre-line; color: var(--muted); font-size: 13.5px; }
+.msg.nonlu b { font-weight: 800; } .msg .msg-date { flex: none; font-size: 12px; color: var(--muted); }
+@media (max-width: 700px) { .part-modes, .part-filtres { grid-template-columns: 1fr; } }
+.part-etape { display: flex; align-items: center; justify-content: flex-start; gap: 8px; margin: 12px 0 0; text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 14px; color: var(--text); cursor: pointer; }
+.part-etape[hidden] { display: none; } .part-etape input { width: auto; margin: 0; flex: none; }
+.age-champ { grid-column: span 2; } .age-duo { flex-wrap: nowrap; } .age-duo input { width: 5.2em; }
+@media (max-width: 700px) { .age-champ { grid-column: auto; } .age-duo { flex-wrap: wrap; } }

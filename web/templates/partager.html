@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+{% block title %}{{ t("Partager / passer la main") }} · E-Mapping DRC{% endblock %}
+{% block content %}
+<a class="muted" href="{{ url_for('editor', cid=cid) }}">{{ t("← Retour à la fiche") }}</a>
+<h1 style="margin:2px 0 4px">{{ t("Partager / passer la main") }}</h1>
+<div class="muted" style="font-size:14px; margin-bottom:12px">{{ c.code_cas or c.titre_court() }} · ZS {{ c.zs or "?" }} ({{ c.aire_sante or "?" }})</div>
+
+<div class="card">
+  <h2>{{ t("Qui travaille sur ce mapping") }}</h2>
+  <div class="part-equipe">
+    <div class="part-membre"><span class="avatar">{{ responsable[:1]|upper }}</span>
+      <div class="qui"><b>{{ responsable }}</b><small>{{ structure_resp }}</small></div><span class="pill">{{ t("Responsable") }}</span></div>
+    {% for p in equipe %}
+    <div class="part-membre{{ ' retire' if not p.actif }}"><span class="avatar">{{ p.nom_a[:1]|upper }}</span>
+      <div class="qui"><b>{{ p.nom_a }}</b><small>{{ p.structure_a }} · {{ tf("par {n} le {d}", n=p.nom_de, d=p.cree_le[:16].replace("T", " ")) }}{% if p.motif %} · {{ t(p.motif) }}{% endif %}
+        {% if p.premiere_modif_le %} · {{ tf("a complété la fiche le {d}", d=p.premiere_modif_le[:10]) }}{% endif %}
+        {% if not p.actif %} · {{ tf("retiré le {d}", d=(p.retire_le or "")[:10]) }}{% endif %}</small></div>
+      {% if p.mode == "passation" %}<span class="pill ro">{{ t("Passation") }}</span>
+      {% elif p.actif %}<span class="pill">{{ t("Peut compléter") }}</span>
+        {% if p.de == moi or owner == moi or me.is_admin %}<form method="post" action="{{ url_for('retirer_partage', cid=cid, pid=p.id) }}" style="display:inline"
+          onsubmit="return confirm({{ t('Retirer ce partage ? Cette personne ne verra plus la fiche.')|tojson }})"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn small">{{ t("Retirer") }}</button></form>{% endif %}
+      {% endif %}
+    </div>{% endfor %}
+    {% if not equipe %}<p class="muted" style="margin:4px 0 0">{{ t("La fiche n'est encore partagée avec personne.") }}</p>{% endif %}
+  </div>
+</div>
+
+<form method="post" class="card" style="margin-top:14px" id="part-form"><input type="hidden" name="csrf" value="{{ csrf }}">
+  <h2>{{ t("Faire travailler un collègue sur ce mapping") }}</h2>
+  <div class="part-modes">
+    <label class="part-mode"><input type="radio" name="mode" value="partage" checked>
+      <span><b>{{ t("Partager") }}</b><small>{{ t("Le collègue peut compléter la fiche (narratif, chronologie, contacts…). Vous restez responsable.") }}</small></span></label>
+    <label class="part-mode{{ ' off' if not passation_ok }}"><input type="radio" name="mode" value="passation" {{ 'disabled' if not passation_ok }}>
+      <span><b>{{ t("Passer la main") }}</b><small>{{ t("Le malade est transféré : la structure qui le reçoit devient responsable de la fiche. Vous gardez la lecture.") if passation_ok else t("Réservé au responsable de la fiche, à sa zone de santé ou à un administrateur.") }}</small></span></label>
+  </div>
+
+  <h3 style="margin:16px 0 6px">{{ t("Destinataire(s)") }}</h3>
+  <p class="hint" style="margin:0 0 8px">{{ t("La liste s'ouvre sur votre aire et votre zone de santé. Si le malade part ailleurs, choisissez la province, la zone ou l'aire de santé qui le reçoit.") }}</p>
+  <div class="part-filtres">
+    <select id="pf-prov"><option value="">{{ t("Toutes les provinces") }}</option></select>
+    <select id="pf-zs"><option value="">{{ t("Toutes les zones de santé") }}</option></select>
+    <select id="pf-as"><option value="">{{ t("Toutes les aires de santé") }}</option></select>
+    <input type="search" id="pf-q" placeholder="{{ t('Chercher un nom…') }}">
+  </div>
+  <div class="part-liste" id="pf-liste"><p class="muted" style="padding:10px">{{ t("Chargement…") }}</p></div>
+  <p class="hint" id="pf-choix" style="margin:6px 0 0"></p>
+
+  <div class="grid" style="margin-top:12px">
+    <div><label class="f">{{ t("Motif") }}</label><select name="motif">{% for m in motifs %}<option value="{{ m }}">{{ t(m) }}</option>{% endfor %}</select></div>
+    <div style="grid-column: span 2"><label class="f">{{ t("Message (facultatif)") }}</label>
+      <input name="message" maxlength="500" placeholder="{{ t("ex. Malade référé à l'HGR ce matin, merci de compléter la prise en charge.") }}"></div>
+  </div>
+  <label id="pf-etape" class="part-etape" hidden>
+    <input type="checkbox" name="etape" value="1" checked> {{ t("Ajouter l'étape « Transfert vers … » à la chronologie, à la date du jour") }}</label>
+  <div class="row" style="gap:10px; margin-top:14px">
+    <button class="btn primary" id="pf-envoyer">{{ t("Partager") }}</button>
+    <a class="btn" href="{{ url_for('editor', cid=cid) }}">{{ t("Annuler") }}</a>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(async function () {
+  const me = {{ {"province": me.province, "zs": me.zs if me.niveau in ("aire", "zone") else "", "aire": me.aire if me.niveau == "aire" else ""}|tojson }};
+  const deja = new Set({{ (equipe|selectattr("actif")|map(attribute="a")|list + [owner])|tojson }});
+  const L = {passation: {{ t("Passer la main")|tojson }}, partage: {{ t("Partager")|tojson }},
+             aucun: {{ t("Aucun compte ne correspond : élargissez la recherche (province, zone).")|tojson }},
+             choisis: {{ t("Choisi(s) :")|tojson }}, deja: {{ t("a déjà accès")|tojson }}, un: {{ t("Une passation se fait vers une seule personne.")|tojson }},
+             vide: {{ t("Choisissez au moins un destinataire.")|tojson }}};
+  const prov = document.getElementById('pf-prov'), zs = document.getElementById('pf-zs'), as = document.getElementById('pf-as'),
+        q = document.getElementById('pf-q'), liste = document.getElementById('pf-liste'), choix = document.getElementById('pf-choix'),
+        etape = document.getElementById('pf-etape'), btn = document.getElementById('pf-envoyer'), form = document.getElementById('part-form');
+  let U = [];
+  try { U = await (await fetch('/api/destinataires')).json(); } catch (e) { liste.innerHTML = ''; return; }
+  const uniq = a => [...new Set(a.filter(Boolean))].sort((x, y) => x.localeCompare(y, 'fr'));
+  const remplir = (sel, vals, v) => { const t0 = sel.options[0].text; sel.innerHTML = ''; [''].concat(vals).forEach(x => { const o = document.createElement('option'); o.value = x; o.textContent = x || t0; sel.appendChild(o); }); sel.value = vals.includes(v) ? v : ''; };
+  const mode = () => form.querySelector('input[name=mode]:checked').value;
+  function majFiltres(p, z, a) {
+    remplir(prov, uniq(U.map(u => u.province)), p);
+    remplir(zs, uniq(U.filter(u => !prov.value || u.province === prov.value).map(u => u.zs)), z);
+    remplir(as, uniq(U.filter(u => (!prov.value || u.province === prov.value) && (!zs.value || u.zs === zs.value)).map(u => u.aire)), a);
+  }
+  function rendre() {
+    const coches = new Set([...liste.querySelectorAll('input:checked')].map(i => i.value));
+    const n = q.value.trim().toLowerCase();
+    const vus = U.filter(u => (!prov.value || u.province === prov.value) && (!zs.value || u.zs === zs.value) && (!as.value || u.aire === as.value)
+      && (!n || (u.nom + ' ' + u.u + ' ' + u.structure).toLowerCase().includes(n)));
+    liste.innerHTML = '';
+    if (!vus.length) { liste.innerHTML = '<p class="muted" style="padding:10px">' + L.aucun + '</p>'; }
+    const type = mode() === 'passation' ? 'radio' : 'checkbox';
+    vus.forEach(u => {
+      const lab = document.createElement('label'); lab.className = 'part-dest';
+      const i = document.createElement('input'); i.type = type; i.name = 'destinataires'; i.value = u.u; i.checked = coches.has(u.u);
+      const d = deja.has(u.u) && mode() === 'partage'; i.disabled = d;
+      const s = document.createElement('span'); s.innerHTML = '<b></b><small></small>';
+      s.querySelector('b').textContent = u.nom; s.querySelector('small').textContent = u.structure + (d ? ' · ' + L.deja : '');
+      lab.append(i, s); liste.appendChild(lab);
+    });
+    // les destinataires déjà cochés mais masqués par le filtre restent choisis
+    coches.forEach(v => { if (!vus.some(u => u.u === v)) { const h = document.createElement('input'); h.type = 'hidden'; h.name = 'destinataires'; h.value = v; h.dataset.cache = '1'; liste.appendChild(h); } });
+    majChoix();
+  }
+  function majChoix() {
+    const vals = [...liste.querySelectorAll('input:checked, input[data-cache]')].map(i => i.value);
+    const noms = vals.map(v => (U.find(u => u.u === v) || {nom: v}).nom);
+    choix.textContent = noms.length ? L.choisis + ' ' + noms.join(', ') : '';
+    etape.hidden = mode() !== 'passation';
+    btn.textContent = mode() === 'passation' ? L.passation : L.partage;
+  }
+  liste.addEventListener('change', majChoix);
+  [prov, zs, as].forEach(s => s.addEventListener('change', () => { majFiltres(prov.value, s === prov ? '' : zs.value, s === as ? as.value : ''); rendre(); }));
+  q.addEventListener('input', rendre);
+  form.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => { liste.querySelectorAll('input:checked').forEach(i => { i.checked = false; }); liste.querySelectorAll('[data-cache]').forEach(h => h.remove()); rendre(); }));
+  form.addEventListener('submit', e => {
+    const n = liste.querySelectorAll('input:checked, input[data-cache]').length;
+    if (!n) { e.preventDefault(); alert(L.vide); } else if (mode() === 'passation' && n !== 1) { e.preventDefault(); alert(L.un); }
+  });
+  majFiltres(me.province, me.zs, me.aire);
+  if (me.aire && !U.some(u => u.aire === me.aire)) { as.value = ''; }
+  if (me.zs && !U.some(u => u.zs === me.zs)) { zs.value = ''; }
+  rendre();
+})();
+</script>
+{% endblock %}

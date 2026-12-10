@@ -60,6 +60,7 @@ CASE_SECTIONS = [
         ("age", "Âge", "Années révolues ; 0 pour un bébé de moins d'un an ; vide si inconnu", True, "int"),
         ("age_mois", "Âge (mois en plus)", "0 à 11 : ex. 1 an 6 mois = Âge 1 et 6 ici ; bébé de 8 mois = Âge 0 et 8 ici",
          False, "int"),
+        ("age_jours", "Âge (jours en plus)", "0 à 30 : nouveau-né de 5 jours = Âge 0, mois vide et 5 ici", False, "int"),
         ("age_unite", "Unité âge", "ans (laisser « ans » ; « mois » accepté pour les anciens fichiers)", False, "unite"),
         ("profession", "Profession", "", False, "text"),
         ("agent_sante", "Agent de santé (PPL)", "Oui / Non / Inconnu", True, "oui_non"),

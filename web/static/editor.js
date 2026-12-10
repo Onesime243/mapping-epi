@@ -182,8 +182,10 @@
     C.age_unite = 'ans';
     const ageA = inp('age', 'number', {min: 0, max: 120, placeholder: T('ans'), 'aria-label': T('Âge en années')});
     const ageM = inp('age_mois', 'number', {min: 0, max: 11, placeholder: T('mois'), 'aria-label': T('Mois en plus (0 à 11)')});
-    const ageBox = el('div', {class: 'age-duo'}, [ageA, el('span', {class: 'muted', text: T('ans')}), ageM, el('span', {class: 'muted', text: T('mois')})]);
-    g.appendChild(field('Âge * (ans et mois)', ageBox));
+    const ageJ = inp('age_jours', 'number', {min: 0, max: 30, placeholder: T('jours'), 'aria-label': T('Jours en plus (0 à 30)')});
+    const ageBox = el('div', {class: 'age-duo'}, [ageA, el('span', {class: 'muted', text: T('ans')}), ageM, el('span', {class: 'muted', text: T('mois')}),
+      ageJ, el('span', {class: 'muted', text: T('jours')})]);
+    const ageF = field('Âge * (ans, mois, jours)', ageBox); ageF.classList.add('age-champ'); g.appendChild(ageF);
     g.appendChild(field('Profession', inp('profession')));
     const ouiNon = S.choices.oui_non || ['Inconnu', 'Oui', 'Non'];
     const ppl = req(sel('agent_sante', ouiNon), 'agent_sante');
@@ -502,7 +504,7 @@
   function obligManquants() {
     const vide = v => v === null || v === undefined || String(v).trim() === '' || v === 'Inconnu' || v === 'Inconnue';
     return (S.obligatoires || []).filter(o => {
-      if (o.key === 'age') return vide(C.age) && vide(C.age_mois);          // 0 an 8 mois : renseigné
+      if (o.key === 'age') return vide(C.age) && vide(C.age_mois) && vide(C.age_jours);   // 8 mois ou 5 jours : renseigné
       if (o.key === 'date_confirmation' && (C.statut || 'Confirmé') !== 'Confirmé') return false;  // probable / suspect
       return vide(C[o.key]);
     });

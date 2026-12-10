@@ -153,6 +153,7 @@ class Case(BaseModel):
     age: Optional[int] = None               # années révolues (0 pour un bébé de moins d'un an)
     age_unite: str = "ans"                  # toujours « ans » ; les anciennes fiches « mois » sont converties
     age_mois: Optional[int] = None          # mois en plus des années (0 à 11)
+    age_jours: Optional[int] = None         # jours en plus (0 à 30) : nouveau-nés et nourrissons
     profession: str = ""
     province: str = ""
     zs: str = ""
@@ -240,6 +241,14 @@ class Case(BaseModel):
             tot = self.age + (self.age_mois or 0)
             self.age, self.age_mois = tot // 12, (tot % 12) or None
         self.age_unite = "ans"
+        if self.age_jours is not None:
+            if self.age_jours < 0:
+                self.age_jours = None
+            elif self.age_jours > 30:          # 45 jours → 1 mois 15 jours (mois de 30 jours)
+                self.age_mois = (self.age_mois or 0) + self.age_jours // 30
+                self.age_jours = (self.age_jours % 30) or None
+            elif self.age_mois is None and self.age is None:
+                self.age = 0
         if self.age_mois is not None:
             if self.age_mois < 0:
                 self.age_mois = None
@@ -254,20 +263,26 @@ class Case(BaseModel):
         """Âge exact en années décimales (8 mois → 0,67) ; None si inconnu."""
         if self.age is None:
             return None
-        return round(self.age + (self.age_mois or 0) / 12, 2)
+        return round(self.age + (self.age_mois or 0) / 12 + (self.age_jours or 0) / 365.25, 3)
 
     def age_texte(self, vide: str = "?") -> str:
-        """« 25 ans », « 1 an 6 mois », « 8 mois », « moins d'un an » (traduit)."""
+        """« 25 ans », « 1 an 6 mois », « 8 mois », « 2 mois 10 jours », « 5 jours », « moins d'un an » (traduit).
+        Les jours ne s'affichent que avant un an."""
         from core.langue import tr
         if self.age is None:
             return vide
-        a, m = self.age, self.age_mois or 0
+        a, m, j = self.age, self.age_mois or 0, self.age_jours or 0
         an = lambda n: f"{n} " + tr("an" if n == 1 else "ans")
+        jr = lambda n: f"{n} " + tr("jour" if n == 1 else "jours")
         if a and m:
             return f"{an(a)} {m} " + tr("mois")
+        if a:
+            return an(a)
+        if m and j:
+            return f"{m} " + tr("mois") + " " + jr(j)
         if m:
             return f"{m} " + tr("mois")
-        return an(a) if a else tr("moins d'un an")
+        return jr(j) if j else tr("moins d'un an")
 
     @model_validator(mode="after")
     def _nombres(self):

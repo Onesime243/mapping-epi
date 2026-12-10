@@ -311,7 +311,7 @@ def _ligne_modelisation(c: Case) -> list:
     yn = {True: tr("Oui"), False: tr("Non"), None: ""}
     age = None
     if c.age is not None:
-        age = c.age_annees() if c.age_mois else c.age
+        age = c.age_annees() if (c.age_mois or c.age_jours) else c.age
     try:
         risque = c.risque_global or rules.global_risk(c)[0]
     except Exception:

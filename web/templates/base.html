@@ -36,6 +36,7 @@
     <span class="avatar" aria-hidden="true">{{ (me.nom or me.username)[:1]|upper }}</span>
     <span class="bandeau-qui" title="{{ t(me.perimetre) }}"><b>{{ me.nom or me.username }}</b>
       <small>{% if droits.super %}{{ t("Super-administrateur") }}{% elif me.is_admin and me.niveau == "province" %}{{ t("Administrateur provincial") }}{% elif me.is_admin %}{{ t("Administrateur national") }}{% elif me.is_partenaire %}{{ t("Partenaire") }}{% else %}{{ t(me.niveau_label) }}{% endif %} · {{ t(me.perimetre) }}</small></span>
+    {% if not droits.partenaire %}<a class="cloche{{ ' active' if n_messages }}" href="{{ url_for('messages_page') }}" title="{{ t('Messages') }}{% if n_messages %} : {{ tf('{n} non lu(s)', n=n_messages) }}{% endif %}" aria-label="{{ t('Messages') }}">{{ icone('bell', 18) }}{% if n_messages %}<span class="cloche-n">{{ n_messages if n_messages < 100 else '99+' }}</span>{% endif %}</a>{% endif %}
     <a class="btn small" href="{{ url_for('logout') }}">{{ icone('logout', 15) }}{{ t("Déconnexion") }}</a>
   </div>
   {% endif %}
@@ -125,11 +126,17 @@
   {% endwith %}
   {% block content %}{% endblock %}
 </main>
-<footer class="signature credits"><div class="wrap">
-  <div class="pied-bloc"><img src="{{ url_for('static', filename='sceau_presidence.png') }}" alt=""><div><b>{{ t(credits.BANDEAU_SUR) }}</b><span>{{ t(credits.BANDEAU_TITRE) }} · {{ t(credits.INSTITUTION) }}</span></div></div>
-  <div class="pied-auteur"><span class="pied-label">{{ t("Réalisé par") }}</span><b>{{ t(credits.EQUIPE)|replace('Équipe de développement : ', '')|replace('Development team: ', '') }}</b><br>
-    {{ t("Pour tout contact :") }} {% for m in credits.CONTACTS %}<a href="mailto:{{ m }}">{{ m }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</div>
-  <div class="pied-note"><a href="https://github.com/Onesime243/mapping-epi/blob/main/LICENSE" target="_blank" rel="noopener">{{ t(credits.LICENCE) }}</a><br>E-Mapping DRC v{{ app_version.split('-')[0] }}</div>
+<footer class="signature credits pied2"><div class="wrap">
+  <img class="pied2-sceau" src="{{ url_for('static', filename='sceau_presidence.png') }}" alt="{{ t('Sceau de la Présidence de la République démocratique du Congo') }}">
+  <div class="pied2-nom">E-Mapping DRC</div>
+  <div class="pied2-sgi">{{ t("Système de gestion de l’incident MVE 17") }}</div>
+  <div class="pied2-devise">{{ t("Coordonner. Suivre. Évaluer. Agir.") }}</div>
+  <hr class="pied2-trait">
+  <div class="pied2-auteur"><b>{{ t("Développé par") }} <span class="pied2-qui">Onesime Mbulayi et al.</span></b> <span class="pied2-barre">|</span> <b>{{ t("équipe UMIE - INRB") }}</b></div>
+  <div class="pied2-ligne">{{ t("Unité de Modélisation et Intelligence Épidémique") }}</div>
+  <div class="pied2-ligne">{{ t("Task Force Présidentielle Ebola 17") }} · {{ t("Ministère de la Santé Publique, Hygiène et Prévoyance Sociale") }}</div>
+  <div class="pied2-drapeau" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="pied2-contact">{% for m in credits.CONTACTS %}<a href="mailto:{{ m }}">{{ m }}</a> · {% endfor %}<a href="https://github.com/Onesime243/mapping-epi/blob/main/LICENSE" target="_blank" rel="noopener">{{ t(credits.LICENCE) }}</a> · E-Mapping DRC v{{ app_version.split('-')[0] }}</div>
 </div></footer>
 <script>
   // menus « Télécharger le rapport » (details.menu-rapport) : fermeture au clic en dehors et à la touche Échap

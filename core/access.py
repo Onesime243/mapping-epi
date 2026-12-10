@@ -34,9 +34,12 @@ def case_province(c: Case) -> str:
 
 
 class Access:
-    def __init__(self, user: User, users: Dict[str, User]):
+    def __init__(self, user: User, users: Dict[str, User], partages: Optional[Dict[str, set]] = None):
         self.user = user
         self.users = users
+        # fiches partagées avec ce compte (édition) ou passées à un autre (lecture) : core/partages.py
+        self.partage_edition = set((partages or {}).get("edition", ()))
+        self.partage_lecture = set((partages or {}).get("lecture", ()))
 
     @property
     def sees_all(self) -> bool:
@@ -62,6 +65,8 @@ class Access:
     def can_view(self, c: Case, owner: str) -> bool:
         if self.sees_all or owner == self.user.username:
             return True
+        if c.id in self.partage_edition or c.id in self.partage_lecture:
+            return True
         if self.user.niveau == "province":
             return self._in_province(c, owner)
         if self.user.niveau == "zone":
@@ -71,7 +76,7 @@ class Access:
     def can_edit(self, c: Case, owner: str) -> bool:
         if self.user.is_partenaire:
             return False
-        if owner == self.user.username:
+        if owner == self.user.username or c.id in self.partage_edition:
             return True
         if self.user.is_admin:
             return self.user.niveau != "province" or self._in_province(c, owner)
