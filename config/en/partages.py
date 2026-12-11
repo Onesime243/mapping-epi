@@ -5,6 +5,7 @@ EN = {
     "Système de gestion de l’incident MVE 17": "EVD 17 Incident Management System",
     "Coordonner. Suivre. Évaluer. Agir.": "Coordinate. Monitor. Evaluate. Act.",
     "Développé par": "Developed by", "équipe UMIE - INRB": "UMIE - INRB team",
+    "équipe UMIE - INRB & Cellule d'analyse Opérationnelle": "UMIE - INRB team & Operational Analysis Cell",
     "Unité de Modélisation et Intelligence Épidémique": "Epidemic Modelling and Intelligence Unit",
     "Ministère de la Santé Publique, Hygiène et Prévoyance Sociale": "Ministry of Public Health, Hygiene and Social Welfare",
     # partage
