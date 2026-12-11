@@ -1042,3 +1042,12 @@ footer.signature.pied2 .wrap { display: flex; flex-direction: column; align-item
 .part-etape[hidden] { display: none; } .part-etape input { width: auto; margin: 0; flex: none; }
 .age-champ { grid-column: span 2; } .age-duo { flex-wrap: nowrap; } .age-duo input { width: 5.2em; }
 @media (max-width: 700px) { .age-champ { grid-column: auto; } .age-duo { flex-wrap: wrap; } }
+
+/* un ID = un seul mapping : avertissement sous le champ « ID du cas » */
+.id-doublon { margin-top: 6px; padding: 8px 10px; border-radius: 8px; font-size: 12.5px; line-height: 1.35; }
+.id-doublon.bloque { background: #FDECEA; border: 1px solid #E8A39C; color: #8A1C12; }
+.id-doublon.ancien { background: #FFF6E0; border: 1px solid #EBCB7C; color: #6B4A00; }
+.id-doublon .btn { font-size: 12px; }
+input.id-pris { border-color: #C0302B !important; box-shadow: 0 0 0 2px rgba(192, 48, 43, .15); }
+:root[data-theme="dark"] .id-doublon.bloque { background: #3A1A18; border-color: #7A2F28; color: #F4B4AC; }
+:root[data-theme="dark"] .id-doublon.ancien { background: #33290F; border-color: #6E5520; color: #F0D493; }

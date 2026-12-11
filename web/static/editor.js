@@ -19,7 +19,7 @@
     const r = await fetch(url, opts);
     if (r.status === 401) { location.href = '/connexion?next=' + encodeURIComponent(location.pathname); throw new Error('session'); }
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.error || (T('Erreur') + ' ' + r.status));
+    if (!r.ok) { const er = new Error(j.error || (T('Erreur') + ' ' + r.status)); er.status = r.status; er.data = j; throw er; }
     return j;
   }
   function toast(msg, ms) {
@@ -72,11 +72,43 @@
       updateTitle();
     }).catch(e => {
       dirty = true;
+      if (e.status === 409 && e.data && e.data.doublon) {
+        // même ID qu'un autre mapping : rien n'est enregistré tant que l'ID n'est pas corrigé (pas de nouvel essai)
+        setStatus(T('Non enregistré : cet ID est déjà utilisé par un autre mapping'), 'err');
+        afficherDoublonId(Object.assign({existe: true, bloque: true}, e.data.doublon));
+        return;
+      }
       setStatus(navigator.onLine === false ? T('Hors connexion : non enregistré, nouvel essai automatique')
                                            : T("Échec de l'enregistrement : ") + e.message, 'err');
       clearTimeout(timer); timer = setTimeout(() => save(false), 15000);
     });
     return saving;
+  }
+  // ------------------------------------------------------------------ un ID = un seul mapping
+  async function verifierId() {
+    const code = (C.code_cas || '').trim();
+    if (!code) { afficherDoublonId(null); return; }
+    try {
+      const j = await api('/api/id-existe?code=' + encodeURIComponent(code) + '&cid=' + encodeURIComponent(ID));
+      if ((C.code_cas || '').trim() === code) afficherDoublonId(j.existe ? j : null);
+    } catch (e) { /* hors ligne : le contrôle se refait à l'enregistrement */ }
+  }
+  function afficherDoublonId(d) {
+    const box = $('#id-doublon'); if (!box) return;
+    const inpId = box.parentNode.querySelector('input');
+    if (!d) { box.hidden = true; box.innerHTML = ''; if (inpId) inpId.classList.remove('id-pris'); return; }
+    box.hidden = false; box.className = 'id-doublon ' + (d.bloque ? 'bloque' : 'ancien');
+    box.innerHTML = '';
+    box.appendChild(el('b', {text: d.bloque ? T('ID déjà utilisé') : T('Doublon possible (fiche ancienne)')}));
+    box.appendChild(el('span', {text: ' ' + d.message}));
+    if (!d.bloque) box.appendChild(el('span', {text: ' ' + T("Vérifiez avec l'équipe (Données ▸ Doublons possibles).")}));
+    if (d.url) {
+      const a = el('a', {class: 'btn small', href: d.url, text: T('Ouvrir le mapping existant')});
+      box.appendChild(el('div', {style: 'margin-top:6px'}, [a]));
+    } else if (d.bloque) {
+      box.appendChild(el('span', {text: ' ' + T("Cette fiche n'est pas dans votre périmètre : contactez son responsable pour qu'il vous la partage.")}));
+    }
+    if (inpId) inpId.classList.toggle('id-pris', !!d.bloque);
   }
   async function flush() { clearTimeout(timer); if (dirty) await save(false); else if (saving) await saving.catch(() => {}); }
   window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
@@ -139,7 +171,15 @@
     const inp = (key, type, extra) => { const i = el('input', Object.assign({type: type || 'text', value: C[key] ?? ''}, extra || {})); bindInput(i, key, type === 'number' ? 'int' : type === 'date' ? 'date' : 'text'); return i; };
     const sel = (key, list, emptyLabel) => { const s = el('select'); options(s, list, C[key] ?? '', emptyLabel); bindInput(s, key, 'select'); return s; };
 
-    g.appendChild(field('ID du cas * (alphanumérique)', inp('code_cas', 'text', {placeholder: T('ex.') + ' RDC-HUE-WAM-26-001', maxlength: 40})));
+    const idInp = inp('code_cas', 'text', {placeholder: T('ex.') + ' RDC-HUE-WAM-26-001', maxlength: 40});
+    const idChamp = field('ID du cas * (alphanumérique)', idInp);
+    idChamp.appendChild(el('div', {id: 'id-doublon', class: 'id-doublon', hidden: true}));
+    g.appendChild(idChamp);
+    if (!RO) {
+      idInp.addEventListener('change', verifierId);
+      idInp.addEventListener('input', () => { clearTimeout(idInp._t); idInp._t = setTimeout(verifierId, 700); });
+      setTimeout(verifierId, 0);
+    }
     const mal = el('input', {value: C.maladie || '', list: datalist('dl-mal', S.choices.diseases)}); bindInput(mal, 'maladie');
     g.appendChild(field('Maladie *', mal));
     g.appendChild(field('Statut', sel('statut', S.choices.status)));

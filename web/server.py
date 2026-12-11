@@ -14,6 +14,7 @@ import logging
 import os
 import re
 import secrets
+import threading
 import time
 from datetime import date, datetime, timedelta
 from functools import wraps
@@ -76,6 +77,8 @@ def create_app(store: storage.Store | None = None) -> Flask:
     app.public = public
     app.store = store or storage.Store()
     app.users = Users(app.store)
+    from core import export_groupe as _EG
+    _EG.reprendre_au_demarrage(app.store)       # un téléchargement groupé coupé par un redémarrage : « interrompu »
 
     def _resolve_source(code: str):
         """Cas enregistré dont l'ID (N° EPID) est `code` : dates du cas source d'un contact connu."""
@@ -1496,6 +1499,12 @@ def create_app(store: storage.Store | None = None) -> Flask:
             return redirect(url_for("import_case") if request.form.get("depuis") == "page" else url_for("cases"))
         import uuid
         c.id = uuid.uuid4().hex
+        dbl = _doublon_bloquant(c)
+        if dbl:
+            flash(dbl["message"] + " " + tr("Import annulé."), "err")
+            if dbl["url"]:
+                return redirect(dbl["url"])
+            return redirect(url_for("import_case") if request.form.get("depuis") == "page" else url_for("cases"))
         manque = OBL.manquants(c)
         if manque:
             app.store.save_brouillon(c, g.user.username)
@@ -1593,6 +1602,10 @@ def create_app(store: storage.Store | None = None) -> Flask:
         new.id, new.entrainement = c.id, c.entrainement
         pyr = pyramide.get()
         new.province, new.zs, new.aire_sante = pyr.canonical(new.province, new.zs, new.aire_sante)
+        dbl = _doublon_bloquant(new)
+        if dbl:
+            flash(dbl["message"] + " " + tr("Réimport annulé : corrigez l'ID dans le fichier."), "err")
+            return redirect(url_for("editor", cid=cid))
         manque = OBL.manquants(new)
         officielle = app.store.load(cid)
         if manque:
@@ -1662,6 +1675,31 @@ def create_app(store: storage.Store | None = None) -> Flask:
         prov = request.args.get("province", c.province) or ""
         return jsonify(zs=zs, lieux=LX.lieux_de_zone(visible_cases(), zs, prov, exclure=c.id)[:300])
 
+    # ------------------------------------------- un ID (N° EPID) = un seul mapping
+    def _info_doublon(code: str, r: dict) -> dict:
+        from core import id_unique as IDU
+        u = app.users.get(r["owner"]) if r["owner"] else None
+        voit = access().can_view(r["case"], r["owner"])
+        return {"message": IDU.message(code, r, u.nom if u and u.nom else ""), "id": r["id"] if voit else None,
+                "url": url_for("editor", cid=r["id"]) if voit else None, "brouillon": r["brouillon"]}
+
+    def _doublon_bloquant(c: Case) -> Optional[dict]:
+        from core import id_unique as IDU
+        r = IDU.bloquant(app.store, c)
+        return _info_doublon(c.code_cas, r) if r else None
+
+    @app.route("/api/id-existe")
+    @login_required
+    def api_id_existe():
+        """Contrôle en direct du champ « ID du cas » : un autre mapping porte-t-il déjà cet ID ?"""
+        from core import id_unique as IDU
+        code, cid = request.args.get("code", "")[:60], request.args.get("cid", "")[:64]
+        autres = IDU.existants(app.store, code, cid)
+        if not autres:
+            return jsonify(existe=False)
+        ancien = bool(cid) and IDU.avait_deja(app.store, cid, code)
+        return jsonify(existe=True, bloque=not ancien, n=len(autres), **_info_doublon(code, autres[0]))
+
     @app.route("/api/cas/<cid>", methods=["GET", "PUT"])
     @login_required
     def api_case(cid):
@@ -1684,6 +1722,10 @@ def create_app(store: storage.Store | None = None) -> Flask:
         hors = pyr.hors_liste(new.province, new.zs, new.aire_sante)
         if hors and not _lieu_deja_connu(cid, new):
             return jsonify(error=_msg_hors_liste(hors)), 400
+        dbl = _doublon_bloquant(new)
+        if dbl:
+            # même ID qu'un autre mapping : rien n'est enregistré (ni fiche ni brouillon), la saisie reste à l'écran
+            return jsonify(error=dbl["message"], doublon=dbl), 409
         version = request.args.get("version") == "1"
         manque = OBL.manquants(new)
         if manque:
@@ -1824,6 +1866,8 @@ def create_app(store: storage.Store | None = None) -> Flask:
         if m["case_id"] and app.store.load(m["case_id"]) is None and app.store.load_brouillon(m["case_id"]) is None:
             flash(tr("Cette fiche a été supprimée."), "err")
             return redirect(url_for("messages_page"))
+        if m["type"] == "export":
+            return redirect(url_for("export_groupe_page"))
         return redirect(url_for("editor", cid=m["case_id"])) if m["case_id"] else redirect(url_for("messages_page"))
 
     @app.route("/messages/tout-lu", methods=["POST"])
@@ -1832,6 +1876,102 @@ def create_app(store: storage.Store | None = None) -> Flask:
         from core import partages as PART
         PART.tout_lu(app.store, g.user.username)
         return redirect(url_for("messages_page"))
+
+    # ------------------------------------------- téléchargement groupé : tous les mappings du périmètre dans un ZIP
+    def _contenus_permis() -> list:
+        from core import export_groupe as EG
+        if g.user.is_admin or g.user.is_super:
+            return list(EG.CONTENUS)
+        return [k for k in EG.CONTENUS if k in VUES_AGENT or k == "narratif"]
+
+    def _base_exports() -> Path:
+        d = data_dir() / "exports"
+        d.mkdir(parents=True, exist_ok=True)
+        return d
+
+    def _export_a_moi(jid: str) -> dict:
+        from core import export_groupe as EG
+        e = EG.avancement(app.store, _base_exports(), jid)
+        if not e or e["username"] != g.user.username:
+            abort(404)
+        return e
+
+    @app.route("/telechargement-groupe", methods=["GET", "POST"])
+    @login_required
+    def export_groupe_page():
+        from core import export_groupe as EG
+        if droits(g.user)["partenaire"]:
+            abort(403)
+        base = _base_exports()
+        EG.purger(app.store, base)
+        permis = _contenus_permis()
+        tous = visible_cases()
+        if request.method == "POST":
+            if EG.en_cours(app.store, g.user.username):
+                flash(tr("Un téléchargement groupé est déjà en préparation : attendez qu'il soit prêt."), "err")
+                return redirect(url_for("export_groupe_page"))
+            f = {k: request.form.get(k, "").strip() for k in ("province", "zs", "aire", "statut", "du", "au")}
+
+            def _d(v):
+                try:
+                    return date.fromisoformat(v) if v else None
+                except ValueError:
+                    return None
+            contenus = [k for k in request.form.getlist("contenu") if k in permis]
+            if not contenus:
+                flash(tr("Cochez au moins un contenu à télécharger."), "err")
+                return redirect(url_for("export_groupe_page"))
+            choix = EG.filtrer(tous, f["province"], f["zs"], f["aire"], f["statut"] if f["statut"] in EG.STATUTS else "",
+                               _d(f["du"]), _d(f["au"]))
+            if not choix:
+                flash(tr("Aucune fiche ne correspond à ces filtres."), "err")
+                return redirect(url_for("export_groupe_page"))
+            nom = EG.nom_zip(g.user.perimetre, f)
+            jid = EG.creer(app.store, g.user.username, choix, contenus, nom, {**f, "contenus": contenus})
+            user, perimetre = g.user.username, g.user.perimetre + (
+                " · " + " · ".join(v for v in (f["province"], f["zs"], f["aire"]) if v) if any(
+                    f[k] for k in ("province", "zs", "aire")) else "")
+            lang = langue()
+
+            def prevenir(e: dict) -> None:
+                from core import partages as PART
+                if e.get("etat") == "pret":
+                    PART.deposer(app.store, user, "export", "Votre téléchargement groupé est prêt",
+                                 f"{e.get('nom')} · {e.get('n_cas')} fiche(s) · disponible 24 h")
+                else:
+                    PART.deposer(app.store, user, "export", "Le téléchargement groupé a échoué",
+                                 (e.get("message") or "")[:200])
+
+            def travail():
+                EG.executer(app.store, base, jid, choix, contenus, perimetre, lang,
+                            lambda items, prog: render_client.render_lot(items, prog), prevenir)
+            threading.Thread(target=travail, name=f"export-groupe-{jid}", daemon=True).start()
+            log.info("Téléchargement groupé %s lancé par %s : %d fiche(s), %s", jid, user, len(choix), ",".join(contenus))
+            return redirect(url_for("export_groupe_page", suivi=jid))
+        tree: dict = {}
+        for c in tous:
+            tree.setdefault(c.province or "?", {}).setdefault(c.zs or "?", set()).add(c.aire_sante or "?")
+        exports = [EG.avancement(app.store, base, e["id"]) for e in EG.liste(app.store, g.user.username)]
+        return render_template("export_groupe.html", n=len(tous), contenus=EG.CONTENUS, permis=permis,
+                               statuts=EG.STATUTS, exports=exports, duree=EG.DUREE_H,
+                               tree={k: {z: sorted(a) for z, a in sorted(v.items())} for k, v in sorted(tree.items())})
+
+    @app.route("/telechargement-groupe/<jid>/etat")
+    @login_required
+    def export_groupe_etat(jid):
+        e = _export_a_moi(jid)
+        return jsonify({k: e.get(k) for k in ("id", "etat", "total", "fait_total", "pct", "message", "nom", "n_cas")})
+
+    @app.route("/telechargement-groupe/<jid>/telecharger")
+    @login_required
+    def export_groupe_zip(jid):
+        from core import export_groupe as EG
+        e = _export_a_moi(jid)
+        z = EG.fichier_zip(_base_exports(), jid)
+        if e["etat"] != "pret" or not z.exists():
+            flash(tr("Ce téléchargement n'est plus disponible : relancez-le."), "err")
+            return redirect(url_for("export_groupe_page"))
+        return send_file(str(z), as_attachment=True, download_name=f"{e['nom']}.zip", mimetype="application/zip")
 
     def _lieu_deja_connu(cid: str, new: Case) -> bool:
         """Lieu identique à celui déjà enregistré (fiche, brouillon) ou au périmètre du compte."""

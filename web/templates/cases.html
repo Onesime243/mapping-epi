@@ -14,7 +14,8 @@
     <div class="muted" style="font-size:14px">{{ t(me.niveau_label) }}{% if me.is_admin %} · {{ t("administrateur") }}{% endif %} : {{ t(me.perimetre) }}</div>
   </div>
   {% if not droits.partenaire %}<div class="row"><form method="post" action="{{ url_for('new_case') }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn primary">{{ ico('plus', 16) }}{{ t("＋ Nouveau cas")|replace("＋ ", "")|replace("+ ", "") }}</button></form>
-  <a class="btn" href="{{ url_for('import_case') }}">{{ ico('upload', 16) }}{{ t("⇪ Importer une fiche (Word / Excel)")|replace("⇪ ", "") }}</a></div>{% endif %}
+  <a class="btn" href="{{ url_for('import_case') }}">{{ ico('upload', 16) }}{{ t("⇪ Importer une fiche (Word / Excel)")|replace("⇪ ", "") }}</a>
+  <a class="btn" href="{{ url_for('export_groupe_page') }}">{{ ico('download', 16) }}{{ t("Télécharger tout") }}</a></div>{% endif %}
 </div>
 {% if not droits.partenaire %}<div class="onglets">
   <a class="onglet{% if onglet == 'cas' %} on{% endif %}" href="{{ url_for('cases') }}">{{ t("Enregistrés") }} ({{ total }})</a>

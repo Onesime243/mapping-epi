@@ -137,6 +137,16 @@ def premiere_modification(store, case, username: str, nom: str = "") -> None:
 _MCOLS = ("id", "destinataire", "de", "type", "titre", "texte", "case_id", "cree_le", "lu_le")
 
 
+def deposer(store, destinataire: str, type_: str, titre: str, texte: str = "", case_id: Optional[str] = None,
+            de: str = "") -> None:
+    """Message interne simple (ex. « Votre téléchargement groupé est prêt »)."""
+    init(store)
+    with store.lock:
+        store.db.execute("INSERT INTO messages(destinataire, de, type, titre, texte, case_id, cree_le) VALUES(?,?,?,?,?,?,?)",
+                         (destinataire, de, type_, titre, texte, case_id, _maintenant()))
+        store.db.commit()
+
+
 def messages(store, username: str, n: int = 200) -> List[dict]:
     init(store)
     return [dict(zip(_MCOLS, r)) for r in store.db.execute(

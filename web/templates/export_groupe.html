@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}{{ t("Télécharger tout") }} · E-Mapping DRC{% endblock %}
+{% block content %}
+<h1>{{ t("Télécharger tout : mappings, réseaux et narratifs") }}</h1>
+<p class="hint">{{ t("Périmètre :") }} {{ t(me.perimetre) }} · {{ tf("{n} fiche(s) visibles.", n=n) }}
+  {{ t("Un seul fichier ZIP, avec un dossier par produit, rangé par province puis par zone de santé. Les fichiers sont nommés par ID, sans nom de patient.") }}</p>
+
+<form class="card eg" method="post">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <h2 style="margin-top:0">{{ t("1. Quelles fiches ?") }}</h2>
+  <div class="eg-filtres">
+    <label>{{ t("Province") }}<select name="province" id="eg-prov"><option value="">{{ t("Toutes les provinces") }}</option>
+      {% for p in tree %}<option>{{ p }}</option>{% endfor %}</select></label>
+    <label>{{ t("Zone de santé") }}<select name="zs" id="eg-zs"><option value="">{{ t("Toutes les zones de santé") }}</option></select></label>
+    <label>{{ t("Aire de santé") }}<select name="aire" id="eg-as"><option value="">{{ t("Toutes les aires de santé") }}</option></select></label>
+    <label>{{ t("Statut") }}<select name="statut"><option value="">{{ t("Tous les statuts") }}</option>
+      {% for s in statuts %}<option value="{{ s }}">{{ t(s) }}</option>{% endfor %}</select></label>
+    <label>{{ t("J0 du") }}<input type="date" name="du"></label>
+    <label>{{ t("au") }}<input type="date" name="au"></label>
+  </div>
+  <p class="hint" style="margin:6px 0 0">{{ t("Sans filtre : toutes les fiches de votre périmètre, depuis la première fiche créée. La période porte sur le début des symptômes (J0), à défaut la date de confirmation.") }}</p>
+
+  <h2>{{ t("2. Quels contenus ?") }}</h2>
+  <div class="eg-contenus">
+    {% for k, c in contenus.items() %}{% if k in permis %}
+    <label class="eg-case"><input type="checkbox" name="contenu" value="{{ k }}"{% if c[3] %} checked{% endif %}>
+      <span><b>{{ c[0] }}</b><br><span class="muted">{{ t(c[1]) }}</span></span></label>
+    {% endif %}{% endfor %}
+  </div>
+  <p class="hint" style="margin:6px 0 0">{{ t("Le ZIP contient aussi Index.xlsx (une ligne par fiche, avec le chemin de chaque fichier) et LISEZMOI.txt.") }}</p>
+
+  <div class="row" style="margin-top:14px; gap:12px; align-items:center">
+    <button class="btn primary">{{ icone('download', 16) }}{{ t("Préparer le téléchargement") }}</button>
+    <span class="hint">{{ tf("La préparation peut prendre plusieurs minutes : vous pouvez quitter cette page, un message arrive dans la cloche quand le fichier est prêt. Il reste disponible {h} h.", h=duree) }}</span>
+  </div>
+</form>
+
+<div class="card" style="margin-top:14px">
+  <h2 style="margin-top:0">{{ t("Mes téléchargements") }}</h2>
+  {% for e in exports %}
+  <div class="eg-ligne" data-id="{{ e.id }}" data-etat="{{ e.etat }}">
+    <div class="eg-nom"><b>{{ e.nom }}</b><br><span class="muted">{{ e.cree_le[:16].replace("T", " ") }} · {{ tf("{n} fiche(s)", n=e.n_cas) }}</span></div>
+    <div class="eg-etat">
+      {% if e.etat == 'en_cours' %}
+        <div class="eg-barre"><i style="width: {{ e.pct }}%"></i></div>
+        <span class="muted eg-txt">{{ tf("{a} / {b} fichiers", a=e.fait_total, b=e.total) }}</span>
+      {% elif e.etat == 'pret' %}
+        <a class="btn small primary" href="{{ url_for('export_groupe_zip', jid=e.id) }}"><span class="fmt zip mini">ZIP</span>{{ t("Télécharger") }}</a>
+        {% if e.message %}<span class="muted">{{ t(e.message) }}</span>{% endif %}
+      {% elif e.etat == 'expire' %}<span class="muted">{{ t("Expiré (supprimé après 24 h)") }}</span>
+      {% elif e.etat == 'interrompu' %}<span class="pill ro">{{ t("Interrompu") }}</span> <span class="muted">{{ t(e.message or "") }}</span>
+      {% else %}<span class="pill ro">{{ t("Échec") }}</span> <span class="muted">{{ e.message or "" }}</span>{% endif %}
+    </div>
+  </div>
+  {% else %}
+  <p class="muted">{{ t("Aucun téléchargement groupé pour le moment.") }}</p>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}
+<style>
+.eg-filtres { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.eg-filtres label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 600; }
+.eg-contenus { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.eg-case { display: flex; gap: 9px; align-items: flex-start; padding: 9px 11px; border: 1px solid var(--border); border-radius: 9px; cursor: pointer; font-size: 13px; }
+.eg-case input { margin-top: 3px; }
+.eg-ligne { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 10px 0; border-top: 1px solid var(--border); flex-wrap: wrap; }
+.eg-ligne:first-of-type { border-top: 0; }
+.eg-etat { display: flex; align-items: center; gap: 10px; }
+.eg-barre { width: 200px; height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; }
+.eg-barre i { display: block; height: 100%; background: #3E7BE6; transition: width .4s; }
+</style>
+<script>
+(function () {
+  var TREE = {{ tree|tojson }};
+  var prov = document.getElementById('eg-prov'), zs = document.getElementById('eg-zs'), as_ = document.getElementById('eg-as');
+  function options(sel, vals) {
+    var first = sel.options[0];
+    sel.innerHTML = ''; sel.appendChild(first);
+    vals.forEach(function (v) { var o = document.createElement('option'); o.textContent = v; sel.appendChild(o); });
+  }
+  function zones() {
+    var out = {};
+    Object.keys(TREE).forEach(function (p) {
+      if (prov.value && prov.value !== p) return;
+      Object.keys(TREE[p]).forEach(function (z) { out[z] = (out[z] || []).concat(TREE[p][z]); });
+    });
+    return out;
+  }
+  function majZs() { options(zs, Object.keys(zones()).sort()); majAs(); }
+  function majAs() { var z = zones(); options(as_, zs.value ? Array.from(new Set(z[zs.value] || [])).sort() : []); }
+  prov.addEventListener('change', majZs); zs.addEventListener('change', majAs); majZs();
+
+  // avancement des exports en préparation
+  var lignes = document.querySelectorAll('.eg-ligne[data-etat="en_cours"]');
+  if (!lignes.length) return;
+  function suivre() {
+    var reste = 0;
+    lignes.forEach(function (l) {
+      if (l.dataset.etat !== 'en_cours') return;
+      reste++;
+      fetch('{{ url_for("export_groupe_page") }}/' + l.dataset.id + '/etat', {credentials: 'same-origin'})
+        .then(function (r) { return r.json(); }).then(function (e) {
+          if (e.etat !== 'en_cours') { location.reload(); return; }
+          l.querySelector('.eg-barre i').style.width = e.pct + '%';
+          l.querySelector('.eg-txt').textContent = e.fait_total + ' / ' + e.total + ' {{ t("fichiers") }}';
+        }).catch(function () {});
+    });
+    if (reste) setTimeout(suivre, 3000);
+  }
+  setTimeout(suivre, 2000);
+})();
+</script>
+{% endblock %}

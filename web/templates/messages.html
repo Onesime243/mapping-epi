@@ -12,7 +12,7 @@
 <div class="card" style="padding:0; overflow:hidden">
   {% for m in messages %}
   <a class="msg{{ ' nonlu' if not m.lu_le }}" href="{{ url_for('lire_message', mid=m.id) }}">
-    <span class="msg-ic">{{ icone('people' if m.type == 'partage' else ('arrow' if m.type == 'passation' else 'edit'), 17) }}</span>
+    <span class="msg-ic">{{ icone('people' if m.type == 'partage' else ('arrow' if m.type == 'passation' else ('download' if m.type == 'export' else 'edit')), 17) }}</span>
     <span class="msg-corps"><b>{{ t(m.titre) }}</b><p>{{ m.texte }}</p></span>
     <span class="msg-date">{{ m.cree_le[:16].replace("T", " ") }}{% if not m.lu_le %}<br><span class="pill">{{ t("nouveau") }}</span>{% endif %}</span>
   </a>

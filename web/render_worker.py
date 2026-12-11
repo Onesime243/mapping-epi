@@ -30,11 +30,62 @@ def visual_html(c: Case, key: str, others, zone: str = "", focus: bool = True) -
     return H.render_svg_page(mod.render_svg(c), key)
 
 
+def lot(job: dict, app) -> int:
+    """Rendu groupé : un seul moteur pour toute une liste d'images PNG (export « Télécharger tout »).
+
+    Chaque élément : {case, source, visual, out, others, zone, focus, largeur}. Après chaque image,
+    une ligne « ok|echec <out> » est ajoutée au fichier job["progression"] (suivi côté serveur)."""
+    from ui.exporter import Exporter
+    items = job.get("lot") or []
+    prog = Path(job["progression"]) if job.get("progression") else None
+    ex = Exporter()
+    etat = {"i": 0, "fait": 0}
+
+    def noter(ok: bool, out: str):
+        if prog:
+            with prog.open("a", encoding="utf-8") as f:
+                f.write(f"{'ok' if ok else 'echec'} {out}\n")
+
+    def suivant(ok=None, _p=None):
+        if ok is not None:
+            it = items[etat["i"]]
+            noter(bool(ok), it["out"])
+            etat["fait"] += 1 if ok else 0
+            etat["i"] += 1
+        if etat["i"] >= len(items):
+            app.quit()
+            return
+        it = items[etat["i"]]
+        moment = etat["i"]
+        QTimer.singleShot(90_000, lambda: suivant(False) if etat["i"] == moment else None)   # garde par image
+        try:
+            c = Case.model_validate(it["case"])
+            if it.get("source"):
+                _src = Case.model_validate(it["source"])
+                H.SOURCE_RESOLVER = lambda code: _src
+            else:
+                H.SOURCE_RESOLVER = None
+            others = [Case.model_validate(o) for o in it.get("others", [])]
+            html = visual_html(c, it["visual"], others, it.get("zone", ""), it.get("focus", True))
+        except Exception as exc:     # une fiche illisible ne bloque pas tout le lot
+            print(f"{it.get('out')}: {exc}", file=sys.stderr)
+            QTimer.singleShot(0, lambda: suivant(False))
+            return
+        ex.to_png(html, Path(it["out"]), int(it.get("largeur") or 1920),
+                  lambda ok, _p=None, m=moment: suivant(ok) if etat["i"] == m else None)
+
+    QTimer.singleShot(0, suivant)
+    app.exec()
+    return 0 if etat["fait"] == len(items) else (0 if etat["fait"] else 1)
+
+
 def main() -> int:
     job = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
     from core import langue as _LG
     _LG.definir(job.get("langue", "fr"))          # images et PDF dans la langue de l'utilisateur
     app = QApplication(sys.argv[:1])
+    if "lot" in job:
+        return lot(job, app)
     from ui.exporter import Exporter, pdf_pages_to_png
     c = Case.model_validate(job["case"])
     if job.get("source"):

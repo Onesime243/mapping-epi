@@ -58,3 +58,49 @@ def render(case: dict, visual: str, fmt: str, out: Path, others: List[dict] | No
             os.unlink(job_path)
         except OSError:
             pass
+
+
+def render_lot(items: List[dict], progression: Path, timeout: int = 0) -> Tuple[bool, str]:
+    """Rendu groupé en PNG (export « Télécharger tout ») : un seul processus pour toutes les images.
+
+    items : [{case, visual, out, others, zone, focus, largeur}] ; la fiche source de chaque cas est ajoutée ici.
+    Le processus écrit une ligne par image dans `progression`. Le verrou est pris par paquets de 25 images
+    pour laisser passer les exports d'une seule fiche entre deux paquets."""
+    from render import html_renderer as H
+    from core.models import Case as _Case
+    from core import langue as _LG
+    for it in items:
+        try:
+            src = H.find_source(_Case.model_validate(it["case"]))
+        except Exception:
+            src = None
+        it["source"] = src.model_dump(mode="json") if src else None
+    env = dict(os.environ)
+    env["QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM"] = "1"
+    if sys.platform.startswith("linux") and not env.get("DISPLAY") and not env.get("WAYLAND_DISPLAY"):
+        env.setdefault("QT_QPA_PLATFORM", "offscreen")
+        env.setdefault("QTWEBENGINE_CHROMIUM_FLAGS", "--disable-gpu --no-sandbox")
+    from core.paths import commande
+    erreurs = []
+    for i in range(0, len(items), 25):
+        paquet = items[i:i + 25]
+        job = {"langue": _LG.actuelle(), "lot": paquet, "progression": str(progression)}
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f:
+            json.dump(job, f)
+            job_path = f.name
+        try:
+            with _lock:
+                p = subprocess.run(commande("rendu", job_path), cwd=str(ROOT), env=env, capture_output=True,
+                                   text=True, timeout=timeout or 120 + 60 * len(paquet))
+            if p.returncode != 0:
+                erreurs.append((p.stderr or p.stdout or "erreur inconnue").strip()[-300:])
+        except subprocess.TimeoutExpired:
+            erreurs.append("délai dépassé")
+        except Exception as exc:
+            erreurs.append(str(exc))
+        finally:
+            try:
+                os.unlink(job_path)
+            except OSError:
+                pass
+    return (not erreurs), " | ".join(erreurs)
