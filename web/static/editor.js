@@ -148,7 +148,8 @@
   }
   const minDate = () => S.annee_min + '-01-01';
   const norm = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/-/g, ' ').trim();
-  function findKey(obj, name) { const n = norm(name); return Object.keys(obj || {}).find(k => norm(k) === n); }
+  const ALIAS_ZS = {mongbalu: 'mongbwalu', gethy: 'gety'};   // anciennes orthographes de la pyramide (comme core/pyramide.py)
+  function findKey(obj, name) { const z = s => { const n = norm(s); return ALIAS_ZS[n] || n; }, n = z(name); return Object.keys(obj || {}).find(k => z(k) === n); }
 
   // -------------------------------------------------------------- identité
   function field(label, input, wide) {

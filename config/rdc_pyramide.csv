@@ -1466,18 +1466,24 @@ Ituri;Adja;Laro
 Ituri;Adja;Nono
 Ituri;Adja;Odroaze
 Ituri;Adja;Ombatale
+Ituri;Adja;Orivoa
 Ituri;Adja;Poni
 Ituri;Adja;Rau
 Ituri;Adja;Yekia
 Ituri;Adja;Yetsu
+Ituri;Adja;Yira
 Ituri;Angumu;
+Ituri;Angumu;Abia
 Ituri;Angumu;Angumu Abia
 Ituri;Angumu;Anzika
+Ituri;Angumu;Apala
 Ituri;Angumu;Apala ETAT
 Ituri;Angumu;ara
 Ituri;Angumu;Are
 Ituri;Angumu;Awasi
+Ituri;Angumu;Awasi Luga
 Ituri;Angumu;Bessi
+Ituri;Angumu;Cawa
 Ituri;Angumu;Cawa ANJU
 Ituri;Angumu;Dabu
 Ituri;Angumu;Gengere
@@ -1485,8 +1491,10 @@ Ituri;Angumu;Jupakamu
 Ituri;Angumu;Kudiweka
 Ituri;Angumu;Langa
 Ituri;Angumu;Lanyi
+Ituri;Angumu;Linga
 Ituri;Angumu;Musongwa
 Ituri;Angumu;Ndaru Muswa
+Ituri;Angumu;Pakala
 Ituri;Angumu;Panyandong
 Ituri;Angumu;Udongo Abira
 Ituri;Angumu;Ugudo Zii
@@ -1517,14 +1525,18 @@ Ituri;Ariwara;WITSIRI
 Ituri;Aru;
 Ituri;Aru;Abiridio
 Ituri;Aru;Alibha
+Ituri;Aru;Alivu Vumba
 Ituri;Aru;Ameri
 Ituri;Aru;Ania
 Ituri;Aru;Araba
 Ituri;Aru;Aru Cité
 Ituri;Aru;Ayiko
+Ituri;Aru;Bakhita
+Ituri;Aru;Buta
 Ituri;Aru;Ekanga
 Ituri;Aru;Eru Yofenyiri
 Ituri;Aru;Essebi
+Ituri;Aru;Katanga
 Ituri;Aru;Kumudhu
 Ituri;Aru;Leri
 Ituri;Aru;Malinga
@@ -1534,22 +1546,32 @@ Ituri;Aru;Ongoyi
 Ituri;Aru;Oronzi
 Ituri;Aru;Rodo
 Ituri;Aru;Yaba
+Ituri;Aru;Yebifu
 Ituri;Aru;Yebifu Ediofe
+Ituri;Aru;Yuku
 Ituri;Aungba;
 Ituri;Aungba;Ahologo
 Ituri;Aungba;Alla Tukpa
 Ituri;Aungba;Alotho
+Ituri;Aungba;Ameri
 Ituri;Aungba;Anyara
+Ituri;Aungba;Aringo
 Ituri;Aungba;Aterlembe
 Ituri;Aungba;Audha
+Ituri;Aungba;Aupa
 Ituri;Aungba;Avari
 Ituri;Aungba;Avu Vumba
 Ituri;Aungba;Djalasiga
 Ituri;Aungba;Djaliga
+Ituri;Aungba;Kepira
 Ituri;Aungba;Kusu
 Ituri;Aungba;Luma
 Ituri;Aungba;Mont Zeu
+Ituri;Aungba;Ndama
 Ituri;Aungba;Ndama Centre
+Ituri;Aungba;Ngbiki
+Ituri;Aungba;Tali Tali
+Ituri;Aungba;Wadaka
 Ituri;Aungba;Yilo
 Ituri;Aungba;Zani
 Ituri;Bambu;
@@ -1579,6 +1601,7 @@ Ituri;Biringi;Kumbuku
 Ituri;Biringi;Mont Meyo
 Ituri;Biringi;Ngbeku
 Ituri;Biringi;Ngbiki
+Ituri;Biringi;Ngeria
 Ituri;Biringi;Obitabo
 Ituri;Biringi;Ossada
 Ituri;Biringi;Ovison
@@ -1601,11 +1624,13 @@ Ituri;Bunia;
 Ituri;Bunia;Adventiste
 Ituri;Bunia;Areo
 Ituri;Bunia;Bankoko
+Ituri;Bunia;Betokomba
 Ituri;Bunia;Bigo
 Ituri;Bunia;Bora Uzima
 Ituri;Bunia;Bunia Cite
 Ituri;Bunia;Central
 Ituri;Bunia;CNCA Saio
+Ituri;Bunia;Kigonze
 Ituri;Bunia;Kindia
 Ituri;Bunia;Lembabo
 Ituri;Bunia;Mudzi Maria
@@ -1615,12 +1640,10 @@ Ituri;Bunia;Ngezi
 Ituri;Bunia;Nyakasanza
 Ituri;Bunia;Nzere
 Ituri;Bunia;Opas
+Ituri;Bunia;Rwambuzi
 Ituri;Bunia;Rwankole
 Ituri;Bunia;Simbilyabo
 Ituri;Bunia;Soleniama
-Ituri;Bunia;Betokomba
-Ituri;Bunia;Kigonze
-Ituri;Bunia;Rwambuzi
 Ituri;Damas;
 Ituri;Damas;Akwe
 Ituri;Damas;Berunda
@@ -1665,30 +1688,35 @@ Ituri;Fataki;Ngolo
 Ituri;Fataki;Pimbo
 Ituri;Fataki;Salama
 Ituri;Fataki;Sombuso
-Ituri;Gethy;
-Ituri;Gethy;Aveba
-Ituri;Gethy;Bilima
-Ituri;Gethy;Bukiringi
-Ituri;Gethy;Gety Etat
-Ituri;Gethy;Isura
-Ituri;Gethy;Kagaba
-Ituri;Gethy;Kagoro
-Ituri;Gethy;Kinyombaya
-Ituri;Gethy;Maga
-Ituri;Gethy;Nombe
-Ituri;Gethy;Olongba
-Ituri;Gethy;Singo
-Ituri;Gethy;Soke
-Ituri;Gethy;Songolo
-Ituri;Gethy;Tchekele
-Ituri;Gethy;Zitono
+Ituri;Gety;
+Ituri;Gety;Aveba
+Ituri;Gety;Bilima
+Ituri;Gety;Bukiringi
+Ituri;Gety;Gety
+Ituri;Gety;Gety Etat
+Ituri;Gety;Isura
+Ituri;Gety;Kagaba
+Ituri;Gety;Kagoro
+Ituri;Gety;Kazana
+Ituri;Gety;Kinyombaya
+Ituri;Gety;Maga
+Ituri;Gety;Mukasamba
+Ituri;Gety;Nombe
+Ituri;Gety;Olongba
+Ituri;Gety;Singo
+Ituri;Gety;Soke
+Ituri;Gety;Songolo
+Ituri;Gety;Tchekele
+Ituri;Gety;Zitono
 Ituri;Jiba;
 Ituri;Jiba;Bassani
 Ituri;Jiba;Dadaru
+Ituri;Jiba;Dhendo
 Ituri;Jiba;Djokaba
 Ituri;Jiba;Gobunji
 Ituri;Jiba;Gokpa
 Ituri;Jiba;Jiba
+Ituri;Jiba;Krido
 Ituri;Jiba;Ladyi
 Ituri;Jiba;Laudjo
 Ituri;Jiba;Malo
@@ -1712,15 +1740,27 @@ Ituri;Kambala;Simbi
 Ituri;Kambala;Udju
 Ituri;Kambala;Yagu
 Ituri;Kilo;
+Ituri;Kilo;Amema
+Ituri;Kilo;Bakonde
+Ituri;Kilo;Buengwe
+Ituri;Kilo;Bunzenzele
+Ituri;Kilo;Itendey
+Ituri;Kilo;Kabakaba
+Ituri;Kilo;Kilo Etat
+Ituri;Kilo;Kilo Mission
+Ituri;Kilo;Lisey
+Ituri;Kilo;Tchangana
 Ituri;Komanda;
 Ituri;Komanda;Bamande
 Ituri;Komanda;Bandiboli
 Ituri;Komanda;Beyi
 Ituri;Komanda;Bwanasura
 Ituri;Komanda;Idohu
+Ituri;Komanda;Kasoko
 Ituri;Komanda;Katabey
 Ituri;Komanda;Komanda
 Ituri;Komanda;Luna
+Ituri;Komanda;Makayanga
 Ituri;Komanda;Mandibe
 Ituri;Komanda;Mangiva
 Ituri;Komanda;Mangusu
@@ -1730,7 +1770,10 @@ Ituri;Komanda;Pinzili
 Ituri;Komanda;Samboko
 Ituri;Laybo;
 Ituri;Laybo;Aloga
+Ituri;Laybo;Amati
+Ituri;Laybo;Ambimaro
 Ituri;Laybo;Angalo
+Ituri;Laybo;Apari
 Ituri;Laybo;Atso
 Ituri;Laybo;Aubha
 Ituri;Laybo;Azigi
@@ -1739,6 +1782,8 @@ Ituri;Laybo;konga
 Ituri;Laybo;Langa?
 Ituri;Laybo;Laybo
 Ituri;Laybo;Mado
+Ituri;Laybo;Nzumbi
+Ituri;Laybo;Onzari
 Ituri;Laybo;Tadiri?
 Ituri;Laybo;Tsinzi
 Ituri;Laybo;Yangambi
@@ -1805,6 +1850,7 @@ Ituri;Logo;Wilii
 Ituri;Lolwa;
 Ituri;Lolwa;Bahaha
 Ituri;Lolwa;Bandibwame
+Ituri;Lolwa;Elake
 Ituri;Lolwa;Lolwa
 Ituri;Lolwa;Mabangito
 Ituri;Lolwa;Mabukulu
@@ -1825,7 +1871,9 @@ Ituri;Mahagi;Mahagi Etat
 Ituri;Mahagi;Mahagi Mission
 Ituri;Mahagi;Mungere
 Ituri;Mahagi;Paicing Keno
+Ituri;Mahagi;Parombo
 Ituri;Mahagi;Parombo Ambere
+Ituri;Mahagi;Pono
 Ituri;Mahagi;Pono Avar
 Ituri;Mahagi;Tilal
 Ituri;Mahagi;Ulyeko
@@ -1843,6 +1891,7 @@ Ituri;Mambasa;Makoko 2
 Ituri;Mambasa;Malembi
 Ituri;Mambasa;Mambasa
 Ituri;Mambasa;Molokay
+Ituri;Mambasa;Mputu
 Ituri;Mambasa;Nduye
 Ituri;Mambasa;Pede
 Ituri;Mambasa;Salama
@@ -1850,7 +1899,9 @@ Ituri;Mambasa;Salate
 Ituri;Mambasa;Tobola
 Ituri;Mandima;
 Ituri;Mandima;Alima
+Ituri;Mandima;Babombi
 Ituri;Mandima;Baiti
+Ituri;Mandima;Bakaeku Kenya
 Ituri;Mandima;bella
 Ituri;Mandima;Biakato-mayi
 Ituri;Mandima;Biakato-mine
@@ -1858,6 +1909,7 @@ Ituri;Mandima;Katanga
 Ituri;Mandima;Lukaya
 Ituri;Mandima;Lwemba
 Ituri;Mandima;Machebe
+Ituri;Mandima;Mahu
 Ituri;Mandima;Makeke
 Ituri;Mandima;Mandima
 Ituri;Mandima;Mayuano
@@ -1865,28 +1917,35 @@ Ituri;Mandima;Ngubo
 Ituri;Mandima;Some
 Ituri;Mandima;Teturi
 Ituri;Mangala;
+Ituri;Mangala;Bbaya
 Ituri;Mangala;Budu
 Ituri;Mangala;Dz'Na Mbau
+Ituri;Mangala;DzNa
 Ituri;Mangala;Kpau
 Ituri;Mangala;Likopi
+Ituri;Mangala;Mandje
 Ituri;Mangala;Masikini
+Ituri;Mangala;Ndjubu
 Ituri;Mangala;Passion
 Ituri;Mangala;Paty
 Ituri;Mangala;Tchele
-Ituri;Mongbalu;
-Ituri;Mongbalu;Abelkozo
-Ituri;Mongbalu;Andisa
-Ituri;Mongbalu;Ceca 20
-Ituri;Mongbalu;Foret
-Ituri;Mongbalu;Ituri
-Ituri;Mongbalu;Lodjo
-Ituri;Mongbalu;Mongbwalu
-Ituri;Mongbalu;Ngamau
-Ituri;Mongbalu;Pluto
-Ituri;Mongbalu;Sayo
-Ituri;Mongbalu;Yedi
+Ituri;Mongbwalu;
+Ituri;Mongbwalu;Abelkozo
+Ituri;Mongbwalu;Andisa
+Ituri;Mongbwalu;Ceca 20
+Ituri;Mongbwalu;Foret
+Ituri;Mongbwalu;Ituri
+Ituri;Mongbwalu;Lodjo
+Ituri;Mongbwalu;Mongbwalu
+Ituri;Mongbwalu;NDCM
+Ituri;Mongbwalu;Ngamau
+Ituri;Mongbwalu;Pilipili
+Ituri;Mongbwalu;Pluto
+Ituri;Mongbwalu;Sayo
+Ituri;Mongbwalu;Yedi
 Ituri;Nia Nia;
 Ituri;Nia Nia;Afya ya wagonjwa
+Ituri;Nia Nia;Alimasi
 Ituri;Nia Nia;Badengaido
 Ituri;Nia Nia;Bafwabango
 Ituri;Nia Nia;Bafwakowa
@@ -1904,6 +1963,7 @@ Ituri;Nizi;Lopa
 Ituri;Nizi;Luchay
 Ituri;Nizi;Ndjanga
 Ituri;Nizi;Nizi
+Ituri;Nizi;Risasi
 Ituri;Nyankunde;
 Ituri;Nyankunde;Badiya
 Ituri;Nyankunde;Basunu
@@ -1913,6 +1973,7 @@ Ituri;Nyankunde;Kombokabo
 Ituri;Nyankunde;Marabo
 Ituri;Nyankunde;Ngbulanzabo
 Ituri;Nyankunde;Nyankunde
+Ituri;Nyankunde;Sezabo
 Ituri;Nyankunde;Sota
 Ituri;Nyankunde;Tekele
 Ituri;Nyankunde;Tumbiabo
@@ -1943,6 +2004,8 @@ Ituri;Nyarambe;Ugwilo
 Ituri;Rethy;
 Ituri;Rethy;Aboro
 Ituri;Rethy;Bale
+Ituri;Rethy;Budza
+Ituri;Rethy;Buke
 Ituri;Rethy;Djubate
 Ituri;Rethy;Gudjo
 Ituri;Rethy;Juru Kidigo
@@ -1955,16 +2018,22 @@ Ituri;Rethy;Mandefu
 Ituri;Rethy;Mbr'bu
 Ituri;Rethy;Mola
 Ituri;Rethy;Ngri Balo
+Ituri;Rethy;Ngri Mandefu
 Ituri;Rethy;Rassia
 Ituri;Rethy;Rethy
 Ituri;Rethy;Terali
+Ituri;Rethy;Uketha
+Ituri;Rethy;Zali
 Ituri;Rethy;Zau
 Ituri;Rimba;
 Ituri;Rimba;Adingi?
+Ituri;Rimba;Aissi
 Ituri;Rimba;Amee
 Ituri;Rimba;Avu
+Ituri;Rimba;Gamba
 Ituri;Rimba;Gwoknyeri
 Ituri;Rimba;Libi
+Ituri;Rimba;Liby Umbuzi
 Ituri;Rimba;Luga
 Ituri;Rimba;Ngote
 Ituri;Rimba;Panyabiu
@@ -1976,6 +2045,7 @@ Ituri;Rimba;Ter Ususa?
 Ituri;Rimba;Uguro?
 Ituri;Rimba;Unyebo?
 Ituri;Rimba;Uwilo
+Ituri;Rimba;Uwiro Pedha
 Ituri;Rimba;Vida
 Ituri;Rimba;Zavi
 Ituri;Rwampara;
@@ -1998,6 +2068,7 @@ Ituri;Tchomia;Joo
 Ituri;Tchomia;Kakwa
 Ituri;Tchomia;Kasenyi Centre
 Ituri;Tchomia;Kasenyi Cité
+Ituri;Tchomia;Kikoga
 Ituri;Tchomia;Nana
 Ituri;Tchomia;Nyamamba
 Ituri;Tchomia;Nyamavi

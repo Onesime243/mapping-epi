@@ -22,9 +22,14 @@ REF = ROOT / "config" / "rdc_pyramide.csv"
 _lock = threading.Lock()
 
 
+# anciennes orthographes de la référence, encore présentes dans des comptes ou des fiches : comparées comme la nouvelle
+ALIAS = {"mongbalu": "mongbwalu", "gethy": "gety"}
+
+
 def norm(s: str) -> str:
     s = unicodedata.normalize("NFD", (s or "").lower())
-    return " ".join("".join(c for c in s if unicodedata.category(c) != "Mn").replace("-", " ").split())
+    n = " ".join("".join(c for c in s if unicodedata.category(c) != "Mn").replace("-", " ").split())
+    return ALIAS.get(n, n)
 
 
 class Pyramide:
