@@ -9,6 +9,9 @@
     python manage.py activer IDENT          réactiver un compte
     python manage.py sauvegarde DOSSIER     copie cohérente de la base + fiches JSON (archive .tar.gz)
     python manage.py renommer-action "ANCIEN" "NOUVEAU" [--appliquer]
+    python manage.py harmoniser-lieux [--appliquer]
+                                            province, ZS et AS des fiches à l'orthographe de la liste de référence
+                                            (sans --appliquer : essai ; avec : sauvegarde puis correction)
     python manage.py dhis2-sync              synchroniser la concordance des contacts avec DHIS2 (variable DHIS2_TOKEN)
                                             renommer une action dans toutes les fiches (sans --appliquer : essai,
                                             rien n'est modifié ; avec --appliquer : sauvegarde de la base d'abord)
@@ -145,6 +148,58 @@ def renommer_action(ancien: str, nouveau: str, appliquer: bool) -> int:
     return 0
 
 
+def harmoniser_lieux(appliquer: bool) -> int:
+    """Ramène province, zone de santé et aire de santé des fiches et brouillons à l'orthographe de la liste de
+    référence (saisies d'avant les menus déroulants : « ITURI », « PROVINCE DE L'ITURI », « IYURI », « ZS Bunia »…).
+    Chaque fiche modifiée garde sa date de dernière modification et reçoit une version dans son historique."""
+    from collections import Counter
+    from core import pyramide
+    pyr = pyramide.get()
+    st = Store()
+    fiches, changements, inconnus = [], Counter(), Counter()
+    sources = [("fiche", r) for r in st.rows_full(None)] + [("brouillon", r) for r in st.brouillons()]
+    for genre, (cid, _maj, owner, c) in sources:
+        avant = (c.province or "", c.zs or "", c.aire_sante or "")
+        apres = pyr.canonical(*avant)
+        if apres != avant:
+            fiches.append((genre, cid, owner, c, apres))
+            for nom, a, b in zip(("Province", "ZS", "AS"), avant, apres):
+                if a != b:
+                    changements[(nom, a, b)] += 1
+        for niv in pyr.hors_liste(*apres):
+            val = {"la province": apres[0], "la zone de santé": apres[1]}.get(niv, apres[2])
+            ctx = {"la province": "", "la zone de santé": apres[0]}.get(niv, f"{apres[0]} / {apres[1]}")
+            inconnus[(niv, val, ctx)] += 1
+    print(f"{len(fiches)} fiche(s) à corriger ({sum(1 for f in fiches if f[0] == 'fiche')} enregistrée(s), "
+          f"{sum(1 for f in fiches if f[0] == 'brouillon')} brouillon(s)) sur {len(sources)}.")
+    for (nom, a, b), n in sorted(changements.items(), key=lambda kv: (kv[0][0] != "Province", kv[0][0], kv[0][2], -kv[1])):
+        print(f"  {nom:9} « {a or 'vide'} » → « {b} » : {n} fiche(s)")
+    if inconnus:
+        print("Non reconnus (laissés tels quels, à corriger dans la fiche ou à ajouter à la liste) :")
+        for (niv, val, ctx), n in sorted(inconnus.items(), key=lambda kv: (kv[0][0], kv[0][2], kv[0][1])):
+            print(f"  {niv:18} « {val} »{(' (' + ctx + ')') if ctx else ''} : {n} fiche(s)")
+    if not appliquer:
+        print("Essai seulement : rien n'a été modifié. Relancer avec --appliquer pour faire la correction.")
+        return 0
+    if not fiches:
+        return 0
+    print("Sauvegarde de la base avant modification :")
+    try:
+        backup(str(data_dir() / "sauvegardes"))
+    except OSError as exc:
+        print(f"Sauvegarde impossible ({exc}) : rien n'a été modifié.")
+        return 1
+    for genre, _cid, owner, c, (p, z, a) in fiches:
+        c.province, c.zs, c.aire_sante = p, z, a
+        if genre == "fiche":
+            st.save(c, version=True, auteur="harmonisation", commentaire="Lieux harmonisés (province, ZS, AS)",
+                    owner=owner, garder_date=True)
+        else:
+            st.save_brouillon(c, owner or "")
+    print(f"Fait : {len(fiches)} fiche(s) corrigée(s).")
+    return 0
+
+
 def main(argv) -> int:
     if not argv or argv[0] in ("-h", "--help", "aide"):
         print(__doc__)
@@ -165,6 +220,8 @@ def main(argv) -> int:
             return 1
         print(f"DHIS2 synchronisé : {d['n_ll']} alertes, {d['n_contacts']} contacts ({d['n_cas_avec_contacts']} cas index).")
         return 0
+    if cmd == "harmoniser-lieux":
+        return harmoniser_lieux("--appliquer" in args)
     if cmd == "renommer-action":
         pos = [x for x in args if x != "--appliquer"]
         if len(pos) != 2:

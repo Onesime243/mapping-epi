@@ -32,6 +32,63 @@ def norm(s: str) -> str:
     return ALIAS.get(n, n)
 
 
+import difflib  # noqa: E402
+import re  # noqa: E402
+
+# préfixes saisis à la main devant le nom (comparés sur le texte normalisé, apostrophes devenues espaces)
+_PREFIXES = {
+    "province": ("province de la ", "province de l ", "province du ", "province des ", "province de ", "province ",
+                 "prov ", "dps de l ", "dps du ", "dps de ", "dps "),
+    "zs": ("zone de sante de ", "zone de sante du ", "zone de sante ", "zs de ", "zs du ", "zs "),
+    "aire": ("aire de sante de ", "aire de sante du ", "aire de sante ", "as de ", "as du ", "as "),
+}
+
+
+def cle(s: str) -> str:
+    """Nom réduit aux lettres et chiffres (ni espace, ni tiret, ni apostrophe, ni point)."""
+    return re.sub(r"[^a-z0-9]", "", norm(s))
+
+
+def _sans_prefixe(s: str, niveau: str) -> str:
+    n = " ".join(re.sub(r"['’`.,;:()]", " ", norm(s)).split())
+    for pre in _PREFIXES.get(niveau, ()):
+        if n.startswith(pre) and len(n) > len(pre):
+            return n[len(pre):]
+    return n
+
+
+def _trouver(keys, value: str, niveau: str, flou: bool = True) -> Optional[str]:
+    """Clé de référence correspondant à une saisie libre, ou None.
+
+    1. même nom normalisé ; 2. mêmes lettres et chiffres ; 3. idem sans préfixe (« Province de l'… », « ZS », « AS ») ;
+    4. (province et zone seulement) faute de frappe proche, même nombres, sans ambiguïté."""
+    keys = list(keys)
+    if not value or not keys:
+        return None
+    n = norm(value)
+    for k in keys:
+        if norm(k) == n:
+            return k
+    par_cle = {}
+    for k in keys:
+        par_cle.setdefault(cle(k), []).append(k)
+    for c in (cle(value), cle(_sans_prefixe(value, niveau))):
+        if c and len(par_cle.get(c, [])) == 1:
+            return par_cle[c][0]
+    if not flou or niveau == "aire":
+        return None
+    c = cle(_sans_prefixe(value, niveau))
+    if len(c) < 4:
+        return None
+    seuil = 0.8 if niveau == "province" else 0.85
+    notes = sorted(((difflib.SequenceMatcher(None, c, kc).ratio(), kc) for kc in par_cle
+                    if re.findall(r"\d+", kc) == re.findall(r"\d+", c)), reverse=True)
+    if notes and notes[0][0] >= seuil and len(par_cle[notes[0][1]]) == 1 and \
+            (len(notes) == 1 or notes[0][0] - notes[1][0] >= 0.1):
+        return par_cle[notes[0][1]][0]
+    return None
+
+
 class Pyramide:
     def __init__(self, ref: Path = REF, perso: Optional[Path] = None):
         if perso is None:
@@ -85,15 +142,27 @@ class Pyramide:
 
     def province_of(self, zone: str) -> Optional[str]:
         hits = [p for p, zs in self.tree.items() if self._match(zs, zone)]
+        if not hits and zone:                           # « ZS de Bunia », « RWAMPARA. »… : même nom sans préfixe ni ponctuation
+            hits = [p for p, zs in self.tree.items() if _trouver(zs, zone, "zs", flou=False)]
         return hits[0] if len(hits) == 1 else None
 
     def canonical(self, province: str, zone: str = "", aire: str = "") -> tuple:
-        """Retourne l'orthographe de référence (ou la saisie si inconnue)."""
-        p = self._match(self.tree, province) or province
-        z = self._match(self.tree.get(p, {}), zone) or zone if zone else zone
+        """Retourne l'orthographe de référence (ou la saisie si inconnue).
+
+        Tolère les saisies libres d'avant les menus : majuscules, accents, tirets, ponctuation, préfixes
+        (« Province de l'Ituri », « ZS Bunia », « AS Kindia ») et, pour la province et la zone de santé
+        seulement, une faute de frappe proche (« IYURI »). Province vide ou « ? » : déduite de la zone de santé."""
+        province, zone, aire = (province or "").strip(), (zone or "").strip(), (aire or "").strip()
+        if province.strip("?. ") == "":
+            province = ""
+        p = _trouver(self.tree, province, "province") if province else None
+        if not p and zone:
+            p = self.province_of(zone)
+        p = p or province
+        z = (_trouver(self.tree[p], zone, "zs") if p in self.tree else None) or zone if zone else zone
         a = aire
         if aire and p in self.tree and z in self.tree[p]:
-            a = self._match(self.tree[p][z], aire) or aire
+            a = _trouver(self.tree[p][z], aire, "aire", flou=False) or aire
         return p, z, a
 
     def hors_liste(self, province: str, zone: str = "", aire: str = "") -> List[str]:
