@@ -108,7 +108,10 @@ def app(tmp_path, monkeypatch):
 
 def _login(c, u, p):
     tok = re.search(r'name="csrf" value="([^"]+)"', c.get("/connexion").get_data(as_text=True)).group(1)
-    c.post("/connexion", data={"csrf": tok, "username": u, "password": p})
+    r = c.post("/connexion", data={"csrf": tok, "username": u, "password": p})
+    if r.headers.get("Location", "").endswith("/mon-compte"):       # compte créé par un admin dans le test
+        from tests.test_web import _sans_provisoire
+        _sans_provisoire(c, u)
     return re.search(r'name="csrf" value="([^"]+)"', c.get("/mon-compte").get_data(as_text=True)).group(1)
 
 

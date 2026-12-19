@@ -2,16 +2,48 @@
 {% block content %}
 <div class="auth" style="margin-top:3vh; max-width:720px">
   <h1>{{ t("Mon compte") }}</h1>
-  <form class="card stack" method="post">
+  <form class="card stack" method="post" id="form-mdp">
     <p class="muted">{{ me.nom }} · {{ t("identifiant") }} <b>{{ me.username }}</b> ({{ t(me.role) }})</p>
+    {% if me.provisoire %}
+    <div class="alert warn"><b>{{ t("Choisissez votre mot de passe personnel.") }}</b><br>
+      {{ t("Votre compte a été créé (ou réinitialisé) par un administrateur. Pour votre sécurité, remplacez le mot de passe reçu par un mot de passe que vous seul connaissez avant d'utiliser l'outil.") }}</div>
+    {% endif %}
     {% if msg %}<div class="alert ok">{{ t(msg) }}</div>{% endif %}
     {% if err %}<div class="alert err">{{ t(err) }}</div>{% endif %}
+    <h2 style="margin:0">{{ t("Changer mon mot de passe") }}</h2>
     <input type="hidden" name="csrf" value="{{ csrf }}">
-    <div><label class="f">{{ t("Mot de passe actuel") }}</label><input name="old" type="password" autocomplete="current-password" required></div>
-    <div><label class="f">{{ t("Nouveau mot de passe") }}</label><input name="new" type="password" minlength="8" autocomplete="new-password" required></div>
-    <div><label class="f">{{ t("Confirmer") }}</label><input name="new2" type="password" minlength="8" autocomplete="new-password" required></div>
-    <button class="btn primary">{{ t("Changer le mot de passe") }}</button>
+    <div><label class="f" for="mdp-old">{{ t("Mot de passe reçu") if me.provisoire else t("Mot de passe actuel") }}</label>
+      <div class="mdp-champ"><input id="mdp-old" name="old" type="password" autocomplete="current-password" required>
+        <button type="button" class="mdp-oeil" aria-label="{{ t('Afficher le mot de passe') }}" title="{{ t('Afficher le mot de passe') }}">{{ icone('eye', 16) }}</button></div></div>
+    <div><label class="f" for="mdp-new">{{ t("Nouveau mot de passe") }}</label>
+      <div class="mdp-champ"><input id="mdp-new" name="new" type="password" minlength="8" autocomplete="new-password" required
+        pattern="(?=.*[A-Za-z])(?=.*[0-9]).{8,}" title="{{ t('Au moins 8 caractères, dont au moins une lettre et un chiffre.') }}">
+        <button type="button" class="mdp-oeil" aria-label="{{ t('Afficher le mot de passe') }}" title="{{ t('Afficher le mot de passe') }}">{{ icone('eye', 16) }}</button></div>
+      <p class="hint" style="margin:4px 0 0">{{ t("Au moins 8 caractères, dont au moins une lettre et un chiffre.") }}</p></div>
+    <div><label class="f" for="mdp-new2">{{ t("Confirmer le nouveau mot de passe") }}</label>
+      <div class="mdp-champ"><input id="mdp-new2" name="new2" type="password" minlength="8" autocomplete="new-password" required>
+        <button type="button" class="mdp-oeil" aria-label="{{ t('Afficher le mot de passe') }}" title="{{ t('Afficher le mot de passe') }}">{{ icone('eye', 16) }}</button></div>
+      <p class="hint" id="mdp-diff" style="margin:4px 0 0; color:#B4554E" hidden>{{ t("Les deux nouveaux mots de passe ne correspondent pas.") }}</p></div>
+    {% if not me.provisoire %}<p class="hint" style="margin:0">{{ t("Après le changement, les autres appareils connectés à ce compte seront déconnectés.") }}</p>{% endif %}
+    <button class="btn primary">{{ t("Enregistrer mon mot de passe") if me.provisoire else t("Changer le mot de passe") }}</button>
   </form>
+  <script>
+  (function () {
+    var f = document.getElementById('form-mdp');
+    f.querySelectorAll('.mdp-oeil').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var i = b.previousElementSibling, vis = i.type === 'password';
+        i.type = vis ? 'text' : 'password';
+        b.classList.toggle('on', vis);
+        b.setAttribute('aria-pressed', vis ? 'true' : 'false');
+      });
+    });
+    var n1 = document.getElementById('mdp-new'), n2 = document.getElementById('mdp-new2'), d = document.getElementById('mdp-diff');
+    function verif() { var ko = n2.value && n1.value !== n2.value; d.hidden = !ko; n2.setCustomValidity(ko ? d.textContent : ''); }
+    n1.addEventListener('input', verif); n2.addEventListener('input', verif);
+  })();
+  </script>
+  {% if not me.provisoire %}
   <div class="card stack" style="margin-top:16px">
     <h2 style="margin:0">{{ t("Synchroniser l'application de bureau") }}</h2>
     <p class="hint">{{ t("L'application installée sur un ordinateur (Windows ou Mac) envoie ses fiches au serveur et reçoit celles de votre périmètre dès qu'elle a internet. Créez un jeton par ordinateur, puis dans l'application :") }}
@@ -37,5 +69,6 @@
     </table>
     {% endif %}
   </div>
+  {% endif %}
 </div>
 {% endblock %}

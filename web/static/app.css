@@ -1051,3 +1051,10 @@ footer.signature.pied2 .wrap { display: flex; flex-direction: column; align-item
 input.id-pris { border-color: #C0302B !important; box-shadow: 0 0 0 2px rgba(192, 48, 43, .15); }
 :root[data-theme="dark"] .id-doublon.bloque { background: #3A1A18; border-color: #7A2F28; color: #F4B4AC; }
 :root[data-theme="dark"] .id-doublon.ancien { background: #33290F; border-color: #6E5520; color: #F0D493; }
+
+/* ---------- Mon compte : champ mot de passe avec bouton « œil » ---------- */
+.mdp-champ { position: relative; }
+.mdp-champ input { width: 100%; padding-right: 42px; box-sizing: border-box; }
+.mdp-oeil { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); background: transparent; border: 0;
+  color: var(--muted, #777); padding: 6px 8px; border-radius: 6px; cursor: pointer; line-height: 0; }
+.mdp-oeil:hover, .mdp-oeil.on { color: var(--accent); background: var(--hover); }

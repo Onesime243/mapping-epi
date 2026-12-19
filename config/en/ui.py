@@ -555,4 +555,23 @@ EN.update({
     "Délais et incubation observés": "Observed delays and incubation", "Cas utilisés": "Cases used",
     "L'incubation observée n'utilise que les contacts connus dont la date du dernier contact avec le cas source est "
     "renseignée.": "Observed incubation only uses known contacts whose date of last contact with the source case is entered.",
+
+    # Mon compte : mot de passe personnel
+    "Mon compte : changer mon mot de passe": "My account: change my password",
+    "Changer mon mot de passe": "Change my password", "Mot de passe reçu": "Password received",
+    "Confirmer le nouveau mot de passe": "Confirm the new password", "Afficher le mot de passe": "Show password",
+    "Au moins 8 caractères, dont au moins une lettre et un chiffre.": "At least 8 characters, including at least one letter and one digit.",
+    "Enregistrer mon mot de passe": "Save my password",
+    "Choisissez votre mot de passe personnel.": "Choose your personal password.",
+    "Votre compte a été créé (ou réinitialisé) par un administrateur. Pour votre sécurité, remplacez le mot de passe reçu par un mot de passe que vous seul connaissez avant d'utiliser l'outil.": "Your account was created (or reset) by an administrator. For your security, replace the password you received with one only you know before using the tool.",
+    "Après le changement, les autres appareils connectés à ce compte seront déconnectés.": "After the change, other devices signed in to this account will be signed out.",
+    "Le nouveau mot de passe doit être différent de l'actuel.": "The new password must be different from the current one.",
+    "Votre mot de passe personnel est enregistré. Bienvenue !": "Your personal password has been saved. Welcome!",
+    "Mot de passe modifié. Les autres appareils connectés à ce compte ont été déconnectés.": "Password changed. Other devices signed in to this account have been signed out.",
+    "Le mot de passe de votre compte a été changé. Reconnectez-vous avec le nouveau mot de passe.": "Your account password has been changed. Sign in again with the new password.",
+    "Choisissez d'abord votre mot de passe personnel (Mon compte).": "First choose your personal password (My account).",
+    "Ce mot de passe est provisoire : à sa première connexion, la personne devra choisir son propre mot de passe.": "This password is temporary: at first sign-in, the person will have to choose their own password.",
+    "mot de passe provisoire": "temporary password",
+    "Le mot de passe doit contenir au moins 8 caractères.": "The password must contain at least 8 characters.",
+    "Le mot de passe doit contenir au moins une lettre et un chiffre.": "The password must contain at least one letter and one digit.",
 })

@@ -46,6 +46,7 @@ class User:
     niveau: str = "aire"
     province: str = ""
     aire: str = ""
+    provisoire: bool = False        # mot de passe donné par un administrateur : à changer à la connexion
 
     @property
     def is_admin(self) -> bool:
@@ -124,22 +125,26 @@ class Users:
 
     def _row(self, r) -> User:
         niveau = r[7] or ("national" if r[2] == "admin" else "aire")
-        return User(r[0], r[1] or r[0], r[2], bool(r[3]), r[4] or "", r[5] or "", r[6] or "", niveau, r[8] or "", r[9] or "")
+        return User(r[0], r[1] or r[0], r[2], bool(r[3]), r[4] or "", r[5] or "", r[6] or "", niveau, r[8] or "", r[9] or "",
+                    (r[10] or "") == "1")
 
     def count(self) -> int:
         return self.db.execute("SELECT COUNT(*) FROM users").fetchone()[0]
 
     def list(self) -> List[User]:
         return [self._row(r) for r in self.db.execute(
-            "SELECT username, nom, role, actif, zs, cree_le, derniere_connexion, niveau, province, aire FROM users ORDER BY role DESC, username")]
+            "SELECT username, nom, role, actif, zs, cree_le, derniere_connexion, niveau, province, aire, mdp_provisoire "
+            "FROM users ORDER BY role DESC, username")]
 
     def get(self, username: str) -> Optional[User]:
-        r = self.db.execute("SELECT username, nom, role, actif, zs, cree_le, derniere_connexion, niveau, province, aire FROM users "
+        r = self.db.execute("SELECT username, nom, role, actif, zs, cree_le, derniere_connexion, niveau, province, aire, mdp_provisoire "
+                            "FROM users "
                             "WHERE username=?", (username,)).fetchone()
         return self._row(r) if r else None
 
     def create(self, username: str, password: str, nom: str = "", role: str = "agent", zs: str = "",
-               niveau: str = "", province: str = "", aire: str = "") -> User:
+               niveau: str = "", province: str = "", aire: str = "", provisoire: bool = False) -> User:
+        """provisoire=True : mot de passe choisi par un administrateur, la personne devra le changer."""
         username = username.strip().lower()
         for err in (validate_username(username), validate_password(password)):
             if err:
@@ -150,10 +155,11 @@ class Users:
             raise ValueError("Cet identifiant existe déjà.")
         niveau, province, zs, aire = normalize_scope(role, niveau, province, zs, aire)
         with self.store.lock:
-            self.db.execute("INSERT INTO users(username, nom, pwd, role, actif, zs, cree_le, niveau, province, aire) "
-                            "VALUES(?,?,?,?,1,?,?,?,?,?)",
+            self.db.execute("INSERT INTO users(username, nom, pwd, role, actif, zs, cree_le, niveau, province, aire, mdp_provisoire) "
+                            "VALUES(?,?,?,?,1,?,?,?,?,?,?)",
                             (username, nom.strip(), hash_password(password), role, zs,
-                             datetime.now().isoformat(timespec="seconds"), niveau, province, aire))
+                             datetime.now().isoformat(timespec="seconds"), niveau, province, aire,
+                             "1" if provisoire else ""))
             self.db.commit()
         return self.get(username)
 
@@ -172,9 +178,11 @@ class Users:
         return self.get(username)
 
     # -- session unique : un compte connecté sur un seul appareil à la fois (version web) -----------------
-    def nouvelle_session(self, username: str) -> str:
+    PREFIXE_MDP = "m."      # jeton posé par un changement de mot de passe (message adapté sur les autres appareils)
+
+    def nouvelle_session(self, username: str, apres_mdp: bool = False) -> str:
         """Jeton de la nouvelle connexion ; toute connexion précédente du compte devient invalide."""
-        jeton = secrets.token_urlsafe(24)
+        jeton = (self.PREFIXE_MDP if apres_mdp else "") + secrets.token_urlsafe(24)
         with self.store.lock:
             self.db.execute("UPDATE users SET session_jeton=? WHERE username=?", (jeton, username))
             self.db.commit()
@@ -184,13 +192,19 @@ class Users:
         r = self.db.execute("SELECT session_jeton FROM users WHERE username=?", (username,)).fetchone()
         return (r[0] or "") if r else ""
 
-    def set_password(self, username: str, password: str) -> None:
+    def set_password(self, username: str, password: str, provisoire: bool = False) -> str:
+        """Change le mot de passe et ferme les sessions web ouvertes du compte sur les autres appareils.
+        Renvoie le nouveau jeton de session (à garder dans la session de l'appareil qui a fait le changement).
+        provisoire=True : réinitialisé par un administrateur, à changer à la prochaine connexion."""
         err = validate_password(password)
         if err:
             raise ValueError(err)
+        jeton = self.PREFIXE_MDP + secrets.token_urlsafe(24)
         with self.store.lock:
-            self.db.execute("UPDATE users SET pwd=? WHERE username=?", (hash_password(password), username))
+            self.db.execute("UPDATE users SET pwd=?, mdp_provisoire=?, session_jeton=? WHERE username=?",
+                            (hash_password(password), "1" if provisoire else "", jeton, username))
             self.db.commit()
+        return jeton
 
     def update(self, username: str, nom: Optional[str] = None, role: Optional[str] = None,
                actif: Optional[bool] = None, zs: Optional[str] = None) -> None:

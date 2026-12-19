@@ -22,9 +22,19 @@ def _csrf(html):
     return re.search(r'name="csrf" value="([^"]+)"', html).group(1)
 
 
+def _sans_provisoire(c, u):
+    """Compte créé par un administrateur pendant le test : comme si la personne avait déjà choisi son mot de passe
+    (le passage obligatoire par « Mon compte » est testé dans test_mot_de_passe.py)."""
+    st = c.application.store
+    st.db.execute("UPDATE users SET mdp_provisoire='' WHERE username=?", ((u or "").strip().lower(),))
+    st.db.commit()
+
+
 def _login(c, u, p):
     tok = _csrf(c.get("/connexion").get_data(as_text=True))
-    c.post("/connexion", data={"csrf": tok, "username": u, "password": p})
+    r = c.post("/connexion", data={"csrf": tok, "username": u, "password": p})
+    if r.headers.get("Location", "").endswith("/mon-compte"):
+        _sans_provisoire(c, u)
     return _csrf(c.get("/cas").get_data(as_text=True))
 
 

@@ -109,8 +109,12 @@ def create_app(store: storage.Store | None = None) -> Flask:
             session.clear()
             if lg:
                 session["lang"] = lg
-            flash(I18N.t("Un autre utilisateur vient de se connecter avec votre compte sur un autre appareil. Vous avez "
-                         "été déconnecté. Si ce n'est pas vous, changez votre mot de passe.", lg), "err")
+            if actuel.startswith(app.users.PREFIXE_MDP):
+                flash(I18N.t("Le mot de passe de votre compte a été changé. Reconnectez-vous avec le nouveau mot "
+                             "de passe.", lg), "err")
+            else:
+                flash(I18N.t("Un autre utilisateur vient de se connecter avec votre compte sur un autre appareil. "
+                             "Vous avez été déconnecté. Si ce n'est pas vous, changez votre mot de passe.", lg), "err")
             return None
         return user
 
@@ -124,6 +128,11 @@ def create_app(store: storage.Store | None = None) -> Flask:
                 if request.path.startswith("/api/"):
                     return jsonify(error=tr("Session expirée : reconnectez-vous.")), 401
                 return redirect(url_for("login", next=request.path))
+            if g.user.provisoire and request.endpoint not in ("account", "logout"):
+                # mot de passe donné par un administrateur : la personne choisit le sien avant tout le reste
+                if request.path.startswith("/api/"):
+                    return jsonify(error=tr("Choisissez d'abord votre mot de passe personnel (Mon compte).")), 403
+                return redirect(url_for("account"))
             return fn(*a, **kw)
         return wrapper
 
@@ -375,6 +384,8 @@ def create_app(store: storage.Store | None = None) -> Flask:
                     session["sid"] = app.users.nouvelle_session(user.username)
                     csrf_token()
                     nxt = request.args.get("next", "")
+                    if user.provisoire:
+                        return redirect(url_for("account"))
                     return redirect(nxt if nxt.startswith("/") and not nxt.startswith("//") else url_for("home"))
                 n += 1
                 lock = time.time() + 300 if n >= 8 else 0
@@ -435,16 +446,25 @@ def create_app(store: storage.Store | None = None) -> Flask:
             SYNC.revoquer(app.store, g.user.username, int(request.form.get("id", "0") or 0))
             msg = tr("Jeton révoqué : l'ordinateur concerné ne peut plus se synchroniser.")
         elif request.method == "POST":
-            if not app.users.authenticate(g.user.username, request.form.get("old", "")):
+            ancien, nouveau = request.form.get("old", ""), request.form.get("new", "")
+            if not app.users.authenticate(g.user.username, ancien):
                 err = tr("Mot de passe actuel incorrect.")
-            elif request.form.get("new") != request.form.get("new2"):
+            elif nouveau != request.form.get("new2"):
                 err = tr("Les deux nouveaux mots de passe ne correspondent pas.")
+            elif nouveau == ancien:
+                err = tr("Le nouveau mot de passe doit être différent de l'actuel.")
             else:
                 try:
-                    app.users.set_password(g.user.username, request.form.get("new", ""))
-                    msg = tr("Mot de passe modifié.")
+                    premier = g.user.provisoire
+                    # les autres appareils connectés à ce compte sont déconnectés ; celui-ci reste connecté
+                    session["sid"] = app.users.set_password(g.user.username, nouveau)
+                    if premier:
+                        flash(tr("Votre mot de passe personnel est enregistré. Bienvenue !"), "ok")
+                        return redirect(url_for("home"))
+                    msg = tr("Mot de passe modifié. Les autres appareils connectés à ce compte ont été déconnectés.")
+                    g.user = app.users.get(g.user.username)
                 except ValueError as exc:
-                    err = str(exc)
+                    err = tr(str(exc))
         return render_template("account.html", msg=msg, err=err, jetons=SYNC.jetons(app.store, g.user.username),
                                nouveau_jeton=nouveau_jeton, adresse=request.host_url.rstrip("/"))
 
@@ -496,7 +516,7 @@ def create_app(store: storage.Store | None = None) -> Flask:
                     pwd = request.form.get("password") or generate_password()
                     app.users.create(uname, pwd, request.form.get("nom", ""), request.form.get("role", "agent"),
                                      request.form.get("zs", ""), request.form.get("niveau", "aire"),
-                                     request.form.get("province", ""), request.form.get("aire", ""))
+                                     request.form.get("province", ""), request.form.get("aire", ""), provisoire=True)
                     new_pwd = (uname, pwd)
                 elif action == "scope":
                     app.users.set_scope(uname, request.form.get("niveau", ""), request.form.get("province", ""),
@@ -504,7 +524,7 @@ def create_app(store: storage.Store | None = None) -> Flask:
                     flash(trf("Niveau du compte « {u} » modifié.", u=uname), "ok")
                 elif action == "reset":
                     pwd = generate_password()
-                    app.users.set_password(uname, pwd)
+                    app.users.set_password(uname, pwd, provisoire=True)
                     new_pwd = (uname, pwd)
                 elif action == "toggle":
                     u = app.users.get(uname)

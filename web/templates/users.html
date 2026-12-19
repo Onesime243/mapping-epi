@@ -17,7 +17,8 @@
 {% if err %}<div class="alert err">{{ t(err) }}</div>{% endif %}
 {% if new_pwd %}
 <div class="alert ok"><b>{{ tf("Compte « {u} »", u=new_pwd[0]) }}</b> : {{ t("mot de passe") }} <code style="font-size:16px">{{ new_pwd[1] }}</code><br>
-{{ t("Notez-le et transmettez-le à la personne : il ne sera plus affiché.") }}</div>
+{{ t("Notez-le et transmettez-le à la personne : il ne sera plus affiché.") }}<br>
+{{ t("Ce mot de passe est provisoire : à sa première connexion, la personne devra choisir son propre mot de passe.") }}</div>
 {% endif %}
 {% if me.is_admin %}
 <div class="card">
@@ -70,7 +71,7 @@
       <td><b>{{ u.username }}</b>{% if u.is_admin %} <span class="pill">{{ t("admin") }}</span>{% elif u.is_partenaire %} <span class="pill">{{ t("partenaire") }}</span>{% endif %}</td><td>{{ u.nom }}</td><td>{{ t(u.niveau_label) }}</td><td>{{ t(u.perimetre) }}</td>
       <td>{{ counts.get(u.username, 0) }}</td>
       <td>{% if u.actif %}{{ t("actif") }}{% else %}<span style="color:var(--danger)">{{ t("désactivé") }}</span>{% endif %}</td>
-      <td class="muted">{{ u.derniere_connexion.replace("T", " ") if u.derniere_connexion else t("jamais") }}</td>
+      <td class="muted">{{ u.derniere_connexion.replace("T", " ") if u.derniere_connexion else t("jamais") }}{% if u.provisoire %}<br><small>{{ t("mot de passe provisoire") }}</small>{% endif %}</td>
       <td class="row" style="justify-content:flex-end">
         {% set protege = u.username == super_admin and me.username != super_admin %}
         {% set hors = provincial and (u.is_admin or u.province != me.province) %}
