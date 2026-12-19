@@ -110,6 +110,117 @@
     }
     if (inpId) inpId.classList.toggle('id-pris', !!d.bloque);
   }
+  // ------------------------------------------- pré-remplissage depuis la liste linéaire DHIS2 (copie locale du serveur)
+  const DEFAUT_DHIS2 = {sexe: 'Inconnu', vaccine: 'Inconnu', agent_sante: 'Inconnu', statut: 'Confirmé'};
+  const LIBELLE_DHIS2 = {sexe: 'Sexe', age: 'Âge', province: 'Province', zs: 'Zone de santé', aire_sante: 'Aire de santé',
+    village: 'Village / quartier', debut_symptomes: 'Début des symptômes', date_notification: 'Date de notification',
+    date_investigation: "Date d'investigation", statut: 'Statut', date_confirmation: 'Date de confirmation',
+    vaccine: 'Vacciné', agent_sante: 'Agent de santé', investigateur: 'Investigateur',
+    date_admission_cte: 'Admission au CTE', date_sortie: 'Date de sortie du CTE'};
+  const DHIS2_REMPLIS = new Set();
+  let dhis2Code = '';                           // dernier ID cherché : son message reste affiché
+  const videDhis2 = k => C[k] == null || C[k] === '' || C[k] === DEFAUT_DHIS2[k];
+  const fmtMaj = m => { const d = new Date(m); return isNaN(d) ? (m || '?') : TF('{date} à {heure}', {date: d.toLocaleDateString(LOC), heure: d.toLocaleTimeString(LOC, {hour: '2-digit', minute: '2-digit'})}); };
+  function remplirDepuisDhis2(f) {
+    const remplis = [], diff = [];
+    const prendre = (k, v) => { C[k] = v; remplis.push(k); };
+    const comparer = (k, v) => { if (String(C[k] ?? '') !== String(v)) diff.push([k, v]); };
+    // lieu : les trois ensemble (liste fermée Province → ZS → AS)
+    if (f.province) {
+      const memeProv = C.province && findKey({[C.province]: 1}, f.province);
+      if (!C.province && !C.zs) { ['province', 'zs', 'aire_sante'].forEach(k => { if (f[k]) prendre(k, f[k]); }); }
+      else if (memeProv && !C.zs) { ['zs', 'aire_sante'].forEach(k => { if (f[k]) prendre(k, f[k]); }); }
+      else {
+        ['province', 'zs'].forEach(k => { if (f[k]) comparer(k, f[k]); });
+        if (f.aire_sante && !C.aire_sante && findKey({[C.zs]: 1}, f.zs)) prendre('aire_sante', f.aire_sante);
+        else if (f.aire_sante) comparer('aire_sante', f.aire_sante);
+      }
+    }
+    if (f.age != null) {
+      if (C.age == null) { prendre('age', f.age); if (f.age_mois) C.age_mois = f.age_mois; }
+      else comparer('age', f.age);
+    }
+    Object.keys(f).forEach(k => {
+      if (['province', 'zs', 'aire_sante', 'age', 'age_mois', 'agent_sante_structure'].includes(k)) return;
+      if (C[k] === f[k]) return;
+      if (videDhis2(k)) { prendre(k, f[k]); if (k === 'agent_sante' && f.agent_sante_structure && !C.agent_sante_structure) C.agent_sante_structure = f.agent_sante_structure; }
+      else comparer(k, f[k]);
+    });
+    return {remplis, diff};
+  }
+  async function chercherDhis2(force) {
+    const box = $('#id-dhis2'); if (!box || RO) return;
+    const code = (C.code_cas || '').trim();
+    if (code.length < 6) { box.hidden = true; return; }
+    let j;
+    try { j = await api('/api/dhis2/identite?code=' + encodeURIComponent(code)); } catch (e) { return; }
+    if ((C.code_cas || '').trim() !== code) return;          // l'ID a changé pendant la recherche
+    const memeId = code === dhis2Code;
+    dhis2Code = code;
+    if (memeId && j.trouve && !Object.keys(j.champs || {}).some(k => videDhis2(k))) return;   // rien de nouveau
+    box.innerHTML = ''; box.className = 'id-dhis2';
+    if (!j.trouve) {
+      box.hidden = !j.maj;                                    // aucune copie DHIS2 sur ce serveur : rien à dire
+      box.classList.add('absent');
+      box.textContent = TF('ID introuvable dans la liste linéaire DHIS2 (mise à jour du {maj}). Complétez la fiche normalement.', {maj: fmtMaj(j.maj)});
+      return;
+    }
+    const {remplis, diff} = remplirDepuisDhis2(j.champs || {});
+    box.hidden = false;
+    const maj = fmtMaj(j.maj);
+    if (remplis.length) {
+      remplis.forEach(k => DHIS2_REMPLIS.add(k));
+      const pos = idInpSelection();
+      renderIdentity(); renderClinic(); renderParcoursClinique(); renderDatesCles(); renderBesoins();
+      marquerDhis2(); idInpSelection(pos);
+      changed();
+      box.appendChild(el('b', {text: '✓ ' + TF('{n} champ(s) repris de la liste linéaire DHIS2', {n: remplis.length})}));
+      box.appendChild(el('span', {text: ' ' + TF('(mise à jour du {maj}). Vérifiez-les, puis complétez les autres champs.', {maj})}));
+    } else {
+      box.appendChild(el('b', {text: T('Cas trouvé dans la liste linéaire DHIS2')}));
+      box.appendChild(el('span', {text: ' ' + TF('(mise à jour du {maj}) : les champs correspondants sont déjà remplis.', {maj})}));
+    }
+    if (diff.length) {
+      box.appendChild(el('div', {class: 'id-dhis2-diff', text: T('Différent dans DHIS2 (non remplacé) : ') +
+        diff.map(([k, v]) => T(LIBELLE_DHIS2[k] || k) + SEP + T(String(v))).join(' ; ')}));
+    }
+  }
+  function idInpSelection(pos) {                // garder le curseur dans le champ ID après le nouvel affichage
+    const i = $('#p-identite input[data-k="code_cas"]'); if (!i) return null;
+    if (pos === undefined) return document.activeElement === i ? i.selectionStart : null;
+    if (pos != null) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (e) { /* type sans curseur */ } }
+    return null;
+  }
+  function marquerDhis2() {                     // badge « DHIS2 » sur les champs repris, retiré dès qu'on les modifie
+    $$('.editor [data-k]').forEach(i => {
+      const age = i.closest('.age-champ');                 // ans, mois, jours : un seul badge « Âge »
+      const k = age ? 'age' : i.dataset.k, on = DHIS2_REMPLIS.has(k);
+      const f = age || i.parentNode;
+      if (!f) return;
+      f.classList.toggle('dhis2-rempli', on);
+      if (on && !i._dhis2) {
+        i._dhis2 = true;
+        const off = () => { DHIS2_REMPLIS.delete(k); f.classList.remove('dhis2-rempli'); };
+        i.addEventListener('input', off); i.addEventListener('change', off);
+      }
+    });
+  }
+  let sugT = null;
+  function suggererIds(inp) {
+    clearTimeout(sugT);
+    const q = inp.value.trim();
+    if (q.length < 6) return;
+    sugT = setTimeout(async () => {
+      try {
+        const j = await api('/api/dhis2/suggestions?q=' + encodeURIComponent(q));
+        let d = document.getElementById('dl-dhis2-ids');
+        if (!d) { d = el('datalist', {id: 'dl-dhis2-ids'}); document.body.appendChild(d); }
+        d.innerHTML = '';
+        (j.ids || []).forEach(x => d.appendChild(el('option', {value: x.id, label: x.lieu || null})));
+      } catch (e) { /* hors ligne : pas de suggestion */ }
+    }, 300);
+  }
+
   async function flush() { clearTimeout(timer); if (dirty) await save(false); else if (saving) await saving.catch(() => {}); }
   window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
@@ -166,7 +277,9 @@
     });
   }
   function renderIdentity() {
-    const p = $('#p-identite'); p.innerHTML = '';
+    const p = $('#p-identite');
+    const ancienneBoite = $('#id-dhis2');                       // message DHIS2 gardé quand la fiche est redessinée
+    p.innerHTML = '';
     p.appendChild(el('p', {class: 'hint', text: T("Champs marqués * : indispensables au mapping. Une information inconnue reste vide : elle s'affichera « ? ».")}));
     const g = el('div', {class: 'grid'});
     const inp = (key, type, extra) => { const i = el('input', Object.assign({type: type || 'text', value: C[key] ?? ''}, extra || {})); bindInput(i, key, type === 'number' ? 'int' : type === 'date' ? 'date' : 'text'); return i; };
@@ -175,10 +288,15 @@
     const idInp = inp('code_cas', 'text', {placeholder: T('ex.') + ' RDC-HUE-WAM-26-001', maxlength: 40});
     const idChamp = field('ID du cas * (alphanumérique)', idInp);
     idChamp.appendChild(el('div', {id: 'id-doublon', class: 'id-doublon', hidden: true}));
+    idChamp.appendChild(ancienneBoite || el('div', {id: 'id-dhis2', class: 'id-dhis2', hidden: true}));
     g.appendChild(idChamp);
     if (!RO) {
-      idInp.addEventListener('change', verifierId);
-      idInp.addEventListener('input', () => { clearTimeout(idInp._t); idInp._t = setTimeout(verifierId, 700); });
+      idInp.setAttribute('list', 'dl-dhis2-ids'); idInp.setAttribute('autocomplete', 'off');
+      idInp.addEventListener('change', () => { verifierId(); chercherDhis2(); });
+      idInp.addEventListener('input', () => {
+        suggererIds(idInp);
+        clearTimeout(idInp._t); idInp._t = setTimeout(() => { verifierId(); chercherDhis2(); }, 700);
+      });
       setTimeout(verifierId, 0);
     }
     const mal = el('input', {value: C.maladie || '', list: datalist('dl-mal', S.choices.diseases)}); bindInput(mal, 'maladie');
@@ -259,6 +377,7 @@
     zs.addEventListener('change', () => { C.zs = zs.value; C.aire_sante = ''; fillAs(); changed(); });
     as.addEventListener('change', () => { C.aire_sante = as.value; changed(); });
     fillZs();
+    prov.dataset.k = 'province'; zs.dataset.k = 'zs'; as.dataset.k = 'aire_sante';
     g.appendChild(field('Province *', prov));
     g.appendChild(field('Zone de santé (ZS) *', zs));
     g.appendChild(field('Aire de santé (AS) *', as));
@@ -276,6 +395,7 @@
     g.appendChild(field("Date d'investigation", inp('date_investigation', 'date', {min: minDate()})));
     g.appendChild(field('Note de bas de page', inp('note_pied'), true));
     p.appendChild(g);
+    marquerDhis2();
   }
 
   // -------------------------------------------------------------- clinique

@@ -30,6 +30,10 @@ def test_cle_epid():
     assert dhis2.cle_epid("") == "" and dhis2.cle_epid(None) == ""
 
 
+# nom du cas, téléphone, adresse, noms des malades potentiels, nom du contact
+INTERDITS = ("GK0zoBqrpAx", "Bti2G8YA1tX", "KqP9ZJ3wvrs", "J1l3uRoAzwB", "ZWlx0dEtqPn", "LxpcP9L2Kw1", "luaR4AtJPBC")
+
+
 def _faux_api(monkeypatch):
     ll = [["RDC-ITU-BUN-26-000101-MVE", "CC"], ["RDC-ITU-BUN-26-000101-MVE", "NC"], ["RDC-ITU-BUN-26-000202-MVE", "CC"],
           ["RDC-ITU-MAM-26-000303-MVE", ""]]
@@ -40,9 +44,17 @@ def _faux_api(monkeypatch):
     def get(path, params, tok):
         appels.append((path, dict(params)))
         assert tok == "jeton-test"
+        if path == "/organisationUnits":
+            return {"organisationUnits": [{"id": "rdc", "name": "RDC", "path": "/rdc"}]}
         h = dict(params)["headers"]
-        assert "GK0zoBqrpAx" not in h and "luaR4AtJPBC" not in h          # jamais les noms
-        return {"rows": ll if dhis2.PROG_LL in path else ct}
+        dims = [v for k, v in params if k == "dimension"]
+        for uid in INTERDITS:                                              # jamais nom, téléphone, adresse
+            assert uid not in h and not any(uid in d for d in dims)
+        if dhis2.PROG_LL not in path:
+            return {"rows": ct}
+        cols = h.split(",")                                                # lignes construites selon les en-têtes
+        lignes = [[{"ou": "rdc", dhis2.EPID_LL: e, dhis2.CLASSIF_LL: c}.get(x, "") for x in cols] for e, c in ll]
+        return {"headers": [{"name": x} for x in cols], "rows": lignes}
     monkeypatch.setattr(dhis2, "_get", get)
     return appels
 

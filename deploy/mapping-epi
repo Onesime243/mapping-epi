@@ -14,6 +14,11 @@ OUTILS_USER=outils
 
 manage() { sudo -u "$SVC_USER" env MAPPING_EPI_DONNEES="$DATA_DIR" "$PY" "$APP_DIR/manage.py" "$@"; }
 
+# synchronisation DHIS2 (concordance des contacts + identité des cas pour pré-remplir les fiches) : toutes les 6 heures
+cron_dhis2() {
+  printf '# Synchronisation DHIS2 toutes les 6 heures (00h15, 06h15, 12h15, 18h15)\n15 0,6,12,18 * * * root /usr/local/bin/mapping-epi dhis2-sync >/var/log/mapping-epi-dhis2.log 2>&1\n' > /etc/cron.d/mapping-epi-dhis2
+}
+
 case "${1:-aide}" in
   creer-admin|creer-utilisateur|utilisateurs|mot-de-passe|desactiver|activer|niveau)
     manage "$@" ;;
@@ -52,6 +57,7 @@ case "${1:-aide}" in
       [ -d /var/log/caddy ] && chown -R caddy:caddy /var/log/caddy
       systemctl reload caddy || systemctl restart caddy
     fi
+    [ -f /etc/mapping-epi/dhis2.env ] && cron_dhis2          # jeton déjà enregistré : passage à toutes les 6 heures
     systemctl daemon-reload && systemctl restart mapping-epi
     sleep 3 && curl -fsS http://127.0.0.1:8050/sante && echo && echo "Mise à jour terminée." ;;
   dhis2-jeton)
@@ -60,12 +66,13 @@ case "${1:-aide}" in
     [ -n "$tok" ] || { echo "Aucun jeton saisi."; exit 1; }
     install -d -m 755 /etc/mapping-epi
     umask 077; printf 'DHIS2_TOKEN=%s\n' "$tok" > /etc/mapping-epi/dhis2.env; chmod 600 /etc/mapping-epi/dhis2.env
-    printf '# Synchronisation DHIS2 quotidienne (06h15)\n15 6 * * * root /usr/local/bin/mapping-epi dhis2-sync >/var/log/mapping-epi-dhis2.log 2>&1\n' > /etc/cron.d/mapping-epi-dhis2
+    cron_dhis2
     systemctl restart mapping-epi
     echo "Jeton enregistré. Première synchronisation (1 à 2 minutes)…"
     "$0" dhis2-sync ;;
   dhis2-sync)
     [ -f /etc/mapping-epi/dhis2.env ] || { echo "Pas de jeton : lancez d'abord « mapping-epi dhis2-jeton »."; exit 1; }
+    cron_dhis2                                                 # cadence à jour (toutes les 6 heures)
     tok="$(sed -n 's/^DHIS2_TOKEN=//p' /etc/mapping-epi/dhis2.env)"
     sudo -u "$SVC_USER" env MAPPING_EPI_DONNEES="$DATA_DIR" DHIS2_TOKEN="$tok" "$PY" "$APP_DIR/manage.py" dhis2-sync ;;
   dhis2-retirer)
@@ -261,8 +268,8 @@ E-Mapping DRC : commandes
                          renommer une action dans toutes les fiches (essai sans --appliquer)
   harmoniser-lieux [--appliquer]
                          province, ZS et AS des fiches à l'orthographe de la liste (essai sans --appliquer)
-  dhis2-jeton            enregistrer le jeton de l'API DHIS2 (saisie masquée) + synchronisation chaque jour à 06h15
-  dhis2-sync             synchroniser maintenant avec DHIS2 (concordance des contacts)
+  dhis2-jeton            enregistrer le jeton de l'API DHIS2 (saisie masquée) + synchronisation toutes les 6 heures
+  dhis2-sync             synchroniser maintenant avec DHIS2 (concordance des contacts, identité des cas des fiches)
   dhis2-retirer          retirer le jeton DHIS2
   etat | journal | redemarrer
 Autres sites (statiques) sur ce serveur :

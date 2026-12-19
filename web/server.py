@@ -1720,6 +1720,34 @@ def create_app(store: storage.Store | None = None) -> Flask:
         ancien = bool(cid) and IDU.avait_deja(app.store, cid, code)
         return jsonify(existe=True, bloque=not ancien, n=len(autres), **_info_doublon(code, autres[0]))
 
+    @app.route("/api/dhis2/identite")
+    @login_required
+    def api_dhis2_identite():
+        """Champs d'un cas repris de la liste linéaire DHIS2 (copie locale, mise à jour toutes les 6 heures)
+        pour pré-remplir la fiche à partir de l'ID. Jamais de nom ni de téléphone."""
+        from core import dhis2_identite as DI
+        f = DI.fiche(request.args.get("code", "")[:60])
+        if f is None:
+            return jsonify(trouve=False, maj=DI.info().get("maj", ""))
+        return jsonify(trouve=True, **f)
+
+    @app.route("/api/dhis2/suggestions")
+    @login_required
+    def api_dhis2_suggestions():
+        """IDs DHIS2 qui commencent par le texte tapé (6 caractères au moins), dans le périmètre du compte."""
+        from core import dhis2_identite as DI
+        from core.access import _same
+        u = g.user
+        if u.niveau == "national" or u.is_super:
+            garder = lambda p, z, a: True                                      # noqa: E731
+        elif u.niveau == "province":
+            garder = lambda p, z, a: _same(p, u.province)                     # noqa: E731
+        elif u.niveau == "zone":
+            garder = lambda p, z, a: _same(z, u.zs) and _same(p, u.province)  # noqa: E731
+        else:
+            garder = lambda p, z, a: _same(a, u.aire) and _same(z, u.zs)      # noqa: E731
+        return jsonify(ids=DI.suggestions(request.args.get("q", "")[:60], garder))
+
     @app.route("/api/cas/<cid>", methods=["GET", "PUT"])
     @login_required
     def api_case(cid):

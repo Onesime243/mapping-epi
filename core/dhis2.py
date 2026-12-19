@@ -3,9 +3,11 @@ MVE et compter les contacts enregistrés dans DHIS2 pour ce cas index.
 
 Ce qui est lu (lecture seule, API analytics, mêmes programmes que les scripts extraction_linelist.py et
 extraction_suivi_contacts.py) :
-- liste linéaire MVE (programme wDFB7FFlYQM) : numéro EPID de l'alerte et classification finale ;
+- liste linéaire MVE (programme wDFB7FFlYQM) : numéro EPID de l'alerte et classification finale, plus les champs
+  d'identité demandés dans la fiche (sexe, âge, lieu, dates…, voir core/dhis2_identite.py) pour pré-remplir un
+  nouveau mapping à partir de l'ID ;
 - suivi des contacts (programme wyLS271t8Id) : identifiant DHIS2 du contact et numéro EPID de son cas index.
-Aucun nom, téléphone ni adresse n'est lu ni conservé : seulement des EPID et des nombres.
+Aucun nom de cas, téléphone ni adresse n'est lu ni conservé.
 
 Le jeton personnel DHIS2 n'est jamais écrit dans le code ni dans les données : il vient de la variable
 d'environnement DHIS2_TOKEN (sur le serveur : /etc/mapping-epi/dhis2.env, créé par « mapping-epi dhis2-jeton »).
@@ -132,12 +134,15 @@ def _get(path: str, params: List[Tuple[str, str]], tok: str) -> dict:
     raise RuntimeError(f"DHIS2 ne répond pas ({derniere}).")
 
 
-def _pages(prog: str, dims: List[str], headers: str, tok: str, etape: Callable[[str], None]) -> List[list]:
+def _pages(prog: str, dims: List[str], headers: str, tok: str, etape: Callable[[str], None],
+           entetes: Optional[List[str]] = None) -> List[list]:
     base = [("dimension", "ou:USER_ORGUNIT")] + [("dimension", d) for d in dims]
     base += [("headers", headers), ("enrollmentDate", PERIODE), ("outputType", "ENROLLMENT"), ("pageSize", str(PAGE))]
     rows, page = [], 1
     while True:
         js = _get(f"/analytics/enrollments/query/{prog}.json", base + [("page", str(page))], tok)
+        if entetes is not None and not entetes:
+            entetes.extend(h.get("name", "") for h in js.get("headers", []))
         lot = js.get("rows", [])
         rows.extend(lot)
         etape(f"{len(rows)} lignes lues")
@@ -146,16 +151,34 @@ def _pages(prog: str, dims: List[str], headers: str, tok: str, etape: Callable[[
         page += 1
 
 
+def _hierarchie_unites(tok: str) -> Dict[str, str]:
+    """UID d'unité → « République … / Province / ZS / AS / structure » (comme l'export Line Listing)."""
+    js = _get("/organisationUnits", [("fields", "id,name,path"), ("filter", "level:le:5"), ("paging", "false")], tok)
+    ous = js.get("organisationUnits", [])
+    nom = {o["id"]: o.get("name", "") for o in ous}
+    return {o["id"]: " / ".join(nom.get(u, u) for u in o.get("path", "").strip("/").split("/")) for o in ous}
+
+
 def synchroniser_api(tok: Optional[str] = None, etape: Callable[[str], None] = lambda m: None) -> dict:
     tok = tok or jeton()
     if not tok:
         raise RuntimeError("Aucun jeton DHIS2 configuré sur ce serveur.")
+    from core import dhis2_identite as ID
+    etape("Unités d'organisation…")
+    hier = _hierarchie_unites(tok)
     etape("Liste linéaire MVE…")
-    ll = _pages(PROG_LL, [EPID_LL, CLASSIF_LL], f"{EPID_LL},{CLASSIF_LL}", tok, lambda m: etape("Liste linéaire : " + m))
+    dims = ID.dimensions()                  # EPID, classification et champs d'identité (jamais nom ni téléphone)
+    entetes: List[str] = []
+    ll = _pages(PROG_LL, dims, "ou," + ",".join(dims), tok, lambda m: etape("Liste linéaire : " + m), entetes)
+    lignes = list(ID.lignes_api(ll, entetes or ["ou"] + dims, hier))
     etape("Contacts…")
     ct = _pages(PROG_CONTACTS, [EPID_CONTACT], f"tei,{EPID_CONTACT}", tok, lambda m: etape("Contacts : " + m))
-    a, b, n = _agreger(((r[0], r[1] if len(r) > 1 else "") for r in ll), ((r[0], r[1]) for r in ct if len(r) > 1))
-    return _enregistrer(a, b, "API DHIS2", n)
+    a, b, n = _agreger(((r.get("epid", ""), r.get("classif", "")) for r in lignes),
+                       ((r[0], r[1]) for r in ct if len(r) > 1))
+    d = _enregistrer(a, b, "API DHIS2", n)
+    etape("Identité des cas…")
+    d["n_identite"] = ID.enregistrer(lignes, "API DHIS2")
+    return d
 
 
 def lancer_synchronisation() -> bool:
@@ -168,7 +191,8 @@ def lancer_synchronisation() -> bool:
     def run():
         try:
             d = synchroniser_api(etape=lambda m: ETAT.update(message=m))
-            ETAT.update(message=f"Terminé : {d['n_ll']} alertes, {d['n_contacts']} contacts.")
+            ETAT.update(message=f"Terminé : {d['n_ll']} alertes, {d['n_contacts']} contacts, "
+                                f"{d.get('n_identite', 0)} identités pour le pré-remplissage des fiches.")
         except Exception as exc:                      # message affiché dans la page, jamais le jeton
             ETAT.update(erreur=str(exc), message="")
         finally:
@@ -217,15 +241,17 @@ def importer_fichiers(chemins: List[Path]) -> dict:
     prec = charger() or {}
     ll_rows: List[Tuple[str, str]] = []
     ct_rows: List[Tuple[str, str]] = []
+    identites: List[dict] = []
     vus = set()
     for p in chemins:
         t = type_fichier(p)
         if t == "linelist":
-            head, rows = _lire_tableau(p, lambda h: "IDENTIFICATION DE L" in _norm(h) and "ALERTE" in _norm(h)
-                                       or "CLASSIFICATION FINALE" in _norm(h))
-            ie = next(i for i, h in enumerate(head) if "ALERTE" in _norm(h))
-            ic = next((i for i, h in enumerate(head) if "CLASSIFICATION" in _norm(h)), None)
-            ll_rows += [(r[ie], r[ic] if ic is not None else "") for r in rows]
+            from core import dhis2_identite as ID
+            # seulement les colonnes reconnues (EPID, classification, identité) : jamais nom, téléphone, adresse
+            head, rows = _lire_tableau(p, lambda h: ID.cle_colonne(h) is not None)
+            lignes = list(ID.lignes_fichier(head, rows))
+            ll_rows += [(r.get("epid", ""), r.get("classif", "")) for r in lignes]
+            identites.extend(lignes)
             vus.add("linelist")
         elif t == "contacts":
             head, rows = _lire_tableau(p, lambda h: "NUMERO EPID ALERTE" in _norm(h) or _norm(h) in ("UID CONTACT",)
@@ -243,7 +269,11 @@ def importer_fichiers(chemins: List[Path]) -> dict:
         ll = prec.get("ll", {})
     if "contacts" not in vus:
         ct, n = prec.get("contacts", {}), prec.get("n_contacts", 0)
-    return _enregistrer(ll, ct, "Fichiers exportés de DHIS2", n)
+    d = _enregistrer(ll, ct, "Fichiers exportés de DHIS2", n)
+    if identites:
+        from core import dhis2_identite as ID
+        d["n_identite"] = ID.enregistrer(identites, "Fichier exporté de DHIS2")
+    return d
 
 
 # ------------------------------------------------------------------------------------------------ rapprochement

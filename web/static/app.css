@@ -1058,3 +1058,12 @@ input.id-pris { border-color: #C0302B !important; box-shadow: 0 0 0 2px rgba(192
 .mdp-oeil { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); background: transparent; border: 0;
   color: var(--muted, #777); padding: 6px 8px; border-radius: 6px; cursor: pointer; line-height: 0; }
 .mdp-oeil:hover, .mdp-oeil.on { color: var(--accent); background: var(--hover); }
+
+/* ---------- fiche : identité reprise de la liste linéaire DHIS2 ---------- */
+.id-dhis2 { margin-top: 6px; padding: 8px 10px; border-radius: 8px; font-size: 12.5px; line-height: 1.35;
+  background: #E9F4EC; border: 1px solid #9CCBA8; color: #1E5631; }
+.id-dhis2.absent { background: var(--hover); border-color: var(--border, #ddd); color: var(--muted, #666); }
+.id-dhis2-diff { margin-top: 4px; color: #6B4A00; }
+.dhis2-rempli > label.f::after { content: "DHIS2"; margin-left: 6px; padding: 0 5px; border-radius: 4px; font-size: 10px;
+  font-weight: 700; letter-spacing: .03em; background: #E9F4EC; color: #1E5631; border: 1px solid #9CCBA8; vertical-align: 1px; }
+.dhis2-rempli input, .dhis2-rempli select { border-color: #9CCBA8; background-color: #F5FBF6; }

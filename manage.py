@@ -12,7 +12,8 @@
     python manage.py harmoniser-lieux [--appliquer]
                                             province, ZS et AS des fiches à l'orthographe de la liste de référence
                                             (sans --appliquer : essai ; avec : sauvegarde puis correction)
-    python manage.py dhis2-sync              synchroniser la concordance des contacts avec DHIS2 (variable DHIS2_TOKEN)
+    python manage.py dhis2-sync              synchroniser avec DHIS2 : concordance des contacts et identité des cas
+                                            pour le pré-remplissage des fiches (variable DHIS2_TOKEN)
                                             renommer une action dans toutes les fiches (sans --appliquer : essai,
                                             rien n'est modifié ; avec --appliquer : sauvegarde de la base d'abord)
 """
@@ -218,7 +219,8 @@ def main(argv) -> int:
         except RuntimeError as exc:
             print(f"Erreur : {exc}")
             return 1
-        print(f"DHIS2 synchronisé : {d['n_ll']} alertes, {d['n_contacts']} contacts ({d['n_cas_avec_contacts']} cas index).")
+        print(f"DHIS2 synchronisé : {d['n_ll']} alertes, {d['n_contacts']} contacts ({d['n_cas_avec_contacts']} cas index), "
+              f"{d.get('n_identite', 0)} identités pour le pré-remplissage des fiches.")
         return 0
     if cmd == "harmoniser-lieux":
         return harmoniser_lieux("--appliquer" in args)
