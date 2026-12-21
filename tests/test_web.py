@@ -387,3 +387,14 @@ def test_fiche_modifiable_et_reimport(app):
     r = c.post(f"/cas/{c0.id}/reimporter", data={"csrf": tok, "fichier": (io.BytesIO(w.data), "Fiche.docx")},
                content_type="multipart/form-data")
     assert r.status_code == 302 and app.store.load(c0.id).code_cas == "EQ-TUM-26-777"
+
+
+def test_lien_avec_barre_finale(app):
+    """…/connexion/ (lien copié avec « / » final) ouvre la page de connexion, comme …/connexion."""
+    Users(app.store).create("chef", "Secret123", role="admin")
+    c = app.test_client()
+    for p in ("/connexion/", "/connexion", "/tutoriel", "/tutoriel/"):
+        assert c.get(p).status_code in (200, 302), p
+    assert "Connexion" in c.get("/connexion/").get_data(as_text=True)
+    _login(c, "chef", "Secret123")
+    assert c.get("/cas/").status_code == 200 and c.get("/mon-compte/").status_code == 200

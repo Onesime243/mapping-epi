@@ -68,6 +68,8 @@ def _static_version() -> str:
 
 def create_app(store: storage.Store | None = None) -> Flask:
     app = Flask(__name__, template_folder="templates", static_folder="static")
+    # un lien copié avec « / » final (…/connexion/) ouvre la même page au lieu d'une erreur 404
+    app.url_map.strict_slashes = False
     public = os.environ.get("MAPPING_EPI_PUBLIC") == "1"      # serveur sur internet, derrière Caddy (HTTPS)
     app.config.update(SECRET_KEY=_secret_key(), SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax",
                       SESSION_COOKIE_SECURE=public, SESSION_COOKIE_NAME="mapping_epi",
