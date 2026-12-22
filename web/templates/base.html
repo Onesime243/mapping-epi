@@ -87,6 +87,7 @@
           <a href="{{ url_for('riposte_reunion') }}" target="_blank" rel="noopener"><span class="mi">{{ icone('presentation', 16) }}</span>{{ t("Mode réunion (diaporama)") }}</a>
         </div>
       </div>
+      <a href="{{ url_for('laboratoire') }}" class="{{ 'on' if request.path.startswith('/laboratoire') }}">{{ icone('droplet', 16) }}{{ t("Laboratoire") }}</a>
       <a href="{{ url_for('rapports_page') }}" class="{{ 'on' if request.path.startswith('/rapports') }}">{{ icone('download', 16) }}{{ t("Rapports") }}</a>
       {% endif %}
       {% if droits.admin %}

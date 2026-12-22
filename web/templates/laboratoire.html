@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}{{ t("Laboratoire") }} · E-Mapping DRC{% endblock %}
+{% block content %}
+{% set q = dict(request.args) %}
+<div class="lab-tete">
+  <div>
+    <h1>{{ icone('droplet', 22) }} {{ t("Laboratoire") }}</h1>
+    <p class="hint">{{ t("Échantillons MVE reçus, analysés, positifs et en cours : nouveau prélèvement et reprélèvement, sang et swab, par province, zone de santé et aire de santé.") }}
+      {{ t("Réservé aux super-administrateurs.") }}</p>
+  </div>
+  {% if tot %}
+  <div class="lab-chiffres">
+    <div><b>{{ tot.recus }}</b><span>{{ t("reçus") }}</span></div>
+    <div><b>{{ tot.testes }}</b><span>{{ t("analysés") }}</span></div>
+    <div class="pos"><b>{{ tot.g.nouv[1] + tot.g.repr[1] + tot.g.dcd[1] }}</b><span>{{ t("positifs") }}</span></div>
+    <div><b>{{ tot.encours }}</b><span>{{ t("en cours") }}</span></div>
+  </div>
+  {% endif %}
+</div>
+
+<details class="card lab-depot"{% if not n %} open{% endif %}>
+  <summary><b>{{ icone('upload', 16) }} {{ t("Téléverser des données du laboratoire") }}</b>
+    <span class="muted">{% if n %}{{ tf("{n} échantillons sur {j} jour(s) en base", n=n, j=n_jours) }}{% else %}{{ t("aucune donnée pour l'instant") }}{% endif %}</span></summary>
+  <form method="post" action="{{ url_for('laboratoire_televerser') }}" enctype="multipart/form-data" class="lab-form">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>{{ t("Fichier(s)") }}<input type="file" name="fichiers" accept=".pdf,.xlsx,.xlsm,.csv,.txt" multiple required></label>
+    <label>{{ t("Date (si absente du fichier)") }}<input type="date" name="jour"></label>
+    <button class="btn primary">{{ icone('upload', 15) }} {{ t("Téléverser et analyser") }}</button>
+  </form>
+  <ul class="hint lab-aide">
+    <li>{{ t("Tableau « Échantillons testés le … » du MSP : PDF, Excel ou CSV, un fichier par jour. Le même jour téléversé à nouveau remplace le précédent.") }}</li>
+    <li>{{ t("Liste linéaire du laboratoire (Excel ou CSV), une ligne par échantillon : date de réception, date du résultat, province, zone de santé, aire de santé, site, type (sang, swab), nouveau prélèvement ou reprélèvement, vivant ou décès, résultat. Elle remplace la précédente et prime sur les tableaux des jours qu'elle couvre.") }}</li>
+    <li>{{ t("Les noms, téléphones et adresses ne sont ni lus ni gardés ; le fichier n'est pas conservé.") }}</li>
+  </ul>
+  {% if journal %}
+  <table class="lab-journal">
+    <thead><tr><th>{{ t("Quand") }}</th><th>{{ t("Par") }}</th><th>{{ t("Fichier") }}</th><th>{{ t("Contenu") }}</th></tr></thead>
+    <tbody>{% for j in journal %}<tr><td>{{ j.quand }}</td><td>{{ j.qui }}</td><td>{{ j.fichier }}</td>
+      <td>{% if j.sorte == "liste" %}{{ tf("liste linéaire : {n} échantillons, du {a} au {b}", n=j.lignes, a=j.du, b=j.au) }}{% else %}{{ tf("tableau du {d} : {k} sites, {n} échantillons", d=j.jour, k=j.sites, n=j.echantillons) }}{% endif %}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}
+  {% if jours_agregats %}
+  <form method="post" action="{{ url_for('laboratoire_supprimer') }}" class="lab-form" onsubmit="return confirm('{{ t('Supprimer le tableau de ce jour ?') }}')">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>{{ t("Retirer un tableau agrégé") }}<select name="jour">{% for j in jours_agregats|reverse %}<option>{{ j }}</option>{% endfor %}</select></label>
+    <button class="btn">{{ t("Supprimer") }}</button>
+  </form>
+  {% endif %}
+</details>
+
+{% if du and au %}
+<form class="card filters lab-filtres" method="get">
+  <input type="hidden" name="vue" value="{{ vue }}">{% if ind %}<input type="hidden" name="ind" value="{{ ind }}">{% endif %}
+  <div class="lab-periodes">
+    {% for k, lib in [("jour", "Dernier jour"), ("7", "7 derniers jours"), ("30", "30 derniers jours"), ("tout", "Tout")] %}
+    <a class="lab-pill{{ ' on' if periode == k and not request.args.get('du') }}" href="{{ url_for('laboratoire', vue=vue, ind=ind or None, province=prov or None, periode=k) }}">{{ t(lib) }}</a>{% endfor %}
+  </div>
+  <label>{{ t("Du") }} <input type="date" name="du" value="{{ du }}" min="{{ d0 }}" max="{{ d1 }}"></label>
+  <label>{{ t("au") }} <input type="date" name="au" value="{{ au }}" min="{{ d0 }}" max="{{ d1 }}"></label>
+  <select name="province" class="lab-prov"><option value="">{{ t("Toutes les provinces") }}</option>
+    {% for p in provinces %}<option{% if p == prov %} selected{% endif %}>{{ p }}</option>{% endfor %}</select>
+  <button class="btn primary">{{ t("Appliquer") }}</button>
+</form>
+
+<nav class="onglets lab-onglets">
+  {% for k, lib in [("tableau", "Tableau du jour"), ("ensemble", "Vue d'ensemble"), ("recus", "1. Reçus"), ("analyses", "2. Analysés"), ("positifs", "3. Positifs"), ("encours", "4. En cours"), ("cartes", "5. Cartes")] %}
+  <a class="onglet{{ ' on' if vue == k }}" href="{{ url_for('laboratoire', **dict(q, vue=k, ind=None, niveau=None, pc=None, zs=None)) }}">{{ t(lib) }}</a>{% endfor %}
+</nav>
+
+{% if vue == "cartes" %}
+<div class="lab-cartes-choix">
+  <span class="muted">{{ t("Catégorie :") }}</span>
+  <a class="lab-pill{{ ' on' if not ind }}" href="{{ url_for('laboratoire', **dict(q, ind=None)) }}">{{ t("Les quatre") }}</a>
+  {% for k, lib in [("recus", "Reçus"), ("analyses", "Analysés"), ("positifs", "Positifs"), ("encours", "En cours")] %}
+  <a class="lab-pill lab-{{ k }}{{ ' on' if ind == k }}" href="{{ url_for('laboratoire', **dict(q, ind=k)) }}">{{ t(lib) }}</a>{% endfor %}
+</div>
+<nav class="carte-fil" aria-label="{{ t('Niveau de la carte') }}">
+  <a href="{{ url_for('laboratoire', **dict(q, niveau='national', pc=None, zs=None)) }}" class="{{ 'on' if niveau == 'national' }}">{{ t("RDC (provinces)") }}</a>
+  {% if niveau in ("province", "zone") %}<span>›</span>
+  <a href="{{ url_for('laboratoire', **dict(q, niveau='province', pc=pc, zs=None)) }}" class="{{ 'on' if niveau == 'province' }}">{{ t("Province") }} {{ pc }} ({{ t("zones de santé") }})</a>{% endif %}
+  {% if niveau == "zone" %}<span>›</span><span class="on">{{ t("ZS") }} {{ zc }} ({{ t("aires de santé") }})</span>{% endif %}
+  <span class="carte-fil-aide">{% if ind %}{{ t("Cliquez une province, puis une zone de santé, pour descendre d'un niveau.") }}{% else %}{{ t("Choisissez une catégorie pour une carte cliquable.") }}{% endif %}</span>
+</nav>
+{% if niveau == "national" %}
+<p class="lab-raccourcis muted">{{ t("Zones de santé de :") }}
+  {% for p in provinces %}<a href="{{ url_for('laboratoire', **dict(q, niveau='province', pc=p, zs=None)) }}">{{ p }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+{% endif %}
+{% endif %}
+
+<div class="lab-telecharger">
+  <span class="muted">{{ t("Télécharger cette vue :") }}</span>
+  {% for i in range(svgs|length) %}<a class="lab-dl" href="{{ url_for('laboratoire_export', quoi=vue, fmt='png', **dict(q, page=i + 1)) }}"><span class="fmt png mini">PNG</span>{{ t("Image") }}{% if svgs|length > 1 %} {{ i + 1 }}{% endif %}</a>{% endfor %}
+  <a class="lab-dl" href="{{ url_for('laboratoire_export', quoi=vue, fmt='pdf', **q) }}"><span class="fmt pdf mini">PDF</span>PDF</a>
+  <a class="lab-dl" href="{{ url_for('laboratoire_export', quoi=vue, fmt='pptx', **q) }}"><span class="fmt pptx mini">PPTX</span>PowerPoint</a>
+  <a class="lab-dl" href="{{ url_for('laboratoire_export', quoi=vue, fmt='xlsx', **q) }}"><span class="fmt xlsx mini">XLSX</span>Excel</a>
+  <span class="lab-sep"></span>
+  <span class="muted">{{ t("Tout le rapport :") }}</span>
+  <a class="lab-dl fort" href="{{ url_for('laboratoire_export', quoi='tout', fmt='pptx', **q) }}"><span class="fmt pptx mini">PPTX</span>{{ t("Présentation complète") }}</a>
+  <a class="lab-dl fort" href="{{ url_for('laboratoire_export', quoi='tout', fmt='pdf', **q) }}"><span class="fmt pdf mini">PDF</span>{{ t("PDF complet") }}</a>
+</div>
+
+<div class="lab-diapos">
+  {% for s in svgs %}<div class="lab-diapo">{{ s|safe }}</div>{% endfor %}
+</div>
+{% else %}
+<div class="card"><p class="muted" style="margin:0">{{ t("Aucune donnée de laboratoire. Téléversez le tableau du jour (PDF du MSP) ou la liste linéaire pour voir les analyses.") }}</p></div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+<script>
+/* les exports prennent quelques secondes : signaler que le fichier est en préparation */
+document.querySelectorAll('.lab-dl').forEach(function (a) {
+  a.addEventListener('click', function () {
+    a.classList.add('attente');
+    setTimeout(function () { a.classList.remove('attente'); }, 9000);
+  });
+});
+</script>
+{% endblock %}

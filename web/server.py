@@ -181,7 +181,7 @@ def create_app(store: storage.Store | None = None) -> Flask:
             if not acces_partenaire(p, request.method):
                 abort(403)
             return None
-        reserve_super = (p.startswith("/riposte/") or p.startswith("/rapports")
+        reserve_super = (p.startswith("/riposte/") or p.startswith("/rapports") or p.startswith("/laboratoire")
                          or p == "/donnees/rapport-situation.docx")
         if p.startswith("/tableau-de-bord"):            # comptes nationaux et provinciaux aussi
             u = current_user()
@@ -228,6 +228,8 @@ def create_app(store: storage.Store | None = None) -> Flask:
             return
         if request.path == "/riposte/carte":
             request.max_content_length = 80 * 1024 * 1024      # contours des aires (GeoPackage)
+        if request.path == "/laboratoire/televerser":
+            request.max_content_length = 60 * 1024 * 1024      # listes linéaires et tableaux des laboratoires
         if request.path == "/analyse/concordance/importer":
             request.max_content_length = 400 * 1024 * 1024     # exports DHIS2 (SUIVI_CONTACTS : ~200 Mo)
         if request.method in ("POST", "PUT", "DELETE"):
@@ -1154,6 +1156,179 @@ def create_app(store: storage.Store | None = None) -> Flask:
                           a=aire, z=zs), "ok")
             return redirect(url_for("donnees_pyramide"))
         return render_template("pyramide.html", ajouts=list(reversed(pyramide.ajouts())))
+
+    # ------------------------------------------- Laboratoire (super-administrateurs seulement)
+    LABO_VUES = ("tableau", "ensemble", "recus", "analyses", "positifs", "encours", "cartes")
+
+    def _labo_contexte():
+        """Données et filtres de la page Laboratoire : période (du, au), province, niveau de carte."""
+        from core import labo as LB
+        tous = LB.tous()
+        prov = request.args.get("province", "").strip()
+        recs = LB.filtrer(tous, prov) if prov else tous
+        d0, d1 = LB.bornes(tous)
+        periode = request.args.get("periode", "jour")
+
+        def _d(k):
+            try:
+                return date.fromisoformat(request.args.get(k, ""))
+            except ValueError:
+                return None
+        du, au = _d("du"), _d("au")
+        if d1 and not (du and au):
+            au = d1
+            du = {"jour": d1, "7": d1 - timedelta(days=6), "30": d1 - timedelta(days=29)}.get(periode, d0)
+        if du and au and du > au:
+            du, au = au, du
+        provinces = sorted({r.province for r in tous if r.province})
+        return LB, tous, recs, prov, du, au, periode, d0, d1, provinces
+
+    def _labo_niveau(prov):
+        niveau = request.args.get("niveau") or ("province" if prov else "national")
+        prov_c = request.args.get("pc", "").strip() or prov
+        zs_c = request.args.get("zs", "").strip()
+        if niveau not in ("national", "province", "zone") or (niveau != "national" and not prov_c):
+            niveau = "national"
+        if niveau == "zone" and not zs_c:
+            niveau = "province"
+        return niveau, prov_c, zs_c
+
+    def _labo_diapos(vue, recs, du, au, prov, ind="recus"):
+        from render import labo_visuels as LV
+        portee = prov or ""
+        if vue == "tableau":
+            return LV.tableau_svgs(recs, du, au)
+        if vue == "ensemble":
+            return [LV.ensemble_svg(recs, du, au, portee)]
+        if vue in ("recus", "analyses", "positifs", "encours"):
+            return [LV.bloc_svg(recs, vue, du, au, portee)]
+        if vue == "cartes":
+            niveau, pc, zc = _labo_niveau(prov)
+            if request.args.get("ind") in ("recus", "analyses", "positifs", "encours"):
+                return [LV.carte_svg(recs, request.args["ind"], du, au, niveau, pc, zc)]
+            return [LV.carte_multiples(recs, du, au, niveau, pc, zc)]
+        return [s for _k, s in LV.toutes_les_diapos(recs, du, au, portee, prov)]
+
+    @app.route("/laboratoire")
+    @login_required
+    def laboratoire():
+        if not g.user.is_super:
+            abort(403)
+        LB, tous, recs, prov, du, au, periode, d0, d1, provinces = _labo_contexte()
+        vue = request.args.get("vue", "tableau")
+        vue = vue if vue in LABO_VUES else "tableau"
+        ind = request.args.get("ind", "")
+        ind = ind if ind in LB.INDICATEURS else ""
+        niveau, pc, zc = _labo_niveau(prov)
+        svgs = []
+        if du and au:
+            from render import labo_visuels as LV
+            base = {k: v for k, v in request.args.items() if k not in ("niveau", "pc", "zs")}
+
+            def lien(n, p_, z_):
+                return url_for("laboratoire", **{**base, "vue": "cartes", "niveau": n, "pc": p_, "zs": z_ or None})
+            if vue == "cartes":
+                svgs = ([LV.carte_svg(recs, ind, du, au, niveau, pc, zc, lien=lien)] if ind else
+                        [LV.carte_multiples(recs, du, au, niveau, pc, zc)])
+            else:
+                svgs = _labo_diapos(vue, recs, du, au, prov)
+        tot = LB.tableau(recs, du, au)[1] if du and au else None
+        return render_template("laboratoire.html", vue=vue, svgs=svgs, du=du, au=au, d0=d0, d1=d1, periode=periode,
+                               prov=prov, provinces=provinces, ind=ind, niveau=niveau, pc=pc, zc=zc, tot=tot,
+                               journal=LB.journal()[:15], jours_agregats=LB.jours_agregats(),
+                               a_liste=any(r.source == "liste" for r in tous), n=sum(r.n for r in tous),
+                               n_jours=len({r.recu for r in tous}))
+
+    @app.route("/laboratoire/televerser", methods=["POST"])
+    @login_required
+    def laboratoire_televerser():
+        if not g.user.is_super:
+            abort(403)
+        from core import labo as LB
+        try:
+            jour = date.fromisoformat(request.form.get("jour", "").strip())
+        except ValueError:
+            jour = None
+        fichiers = [f for f in request.files.getlist("fichiers") if f and f.filename]
+        if not fichiers:
+            flash(tr("Choisissez au moins un fichier (PDF, Excel ou CSV)."), "err")
+            return redirect(url_for("laboratoire"))
+        for f in fichiers:
+            nom = f.filename
+            try:
+                lu = LB.lire_fichier(nom, f.read(), jour)
+                res = LB.enregistrer(lu, nom, g.user.username)
+            except Exception as exc:          # fichier illisible : message clair, rien n'est enregistré
+                log.warning("Laboratoire : %s illisible (%s)", nom, exc)
+                flash(trf("{f} : {m}", f=nom, m=str(exc) if isinstance(exc, ValueError) else tr("fichier illisible.")),
+                      "err")
+                continue
+            log.info("Laboratoire : %s déposé par %s (%s)", nom, g.user.username, lu["sorte"])
+            if lu["sorte"] == "agregat":
+                msg = trf("{f} : tableau du {d} lu ({s} sites, {n} échantillons).", f=nom, d=res["jour"],
+                          s=res["sites"], n=res["echantillons"])
+                ec = lu["info"].get("ecarts") or []
+                if ec:
+                    msg += " " + trf("Totaux à vérifier pour : {s}.", s=", ".join(ec[:8]))
+                tg = lu["info"].get("total_general")
+                if tg is not None and tg != res["echantillons"]:
+                    msg += " " + trf("Attention : le total général du fichier ({a}) diffère de la somme des sites ({b}).",
+                                     a=tg, b=res["echantillons"])
+            else:
+                msg = trf("{f} : liste linéaire lue ({n} échantillons, du {a} au {b}).", f=nom, n=res["lignes"],
+                          a=res["du"], b=res["au"])
+                if lu["info"].get("sans_date"):
+                    msg += " " + trf("{n} ligne(s) sans date ignorée(s).", n=lu["info"]["sans_date"])
+            flash(msg, "ok")
+        return redirect(url_for("laboratoire"))
+
+    @app.route("/laboratoire/supprimer", methods=["POST"])
+    @login_required
+    def laboratoire_supprimer():
+        if not g.user.is_super:
+            abort(403)
+        from core import labo as LB
+        j = request.form.get("jour", "")
+        if LB.supprimer_jour(j):
+            log.info("Laboratoire : tableau du %s supprimé par %s", j, g.user.username)
+            flash(trf("Tableau du {d} supprimé.", d=j), "ok")
+        return redirect(url_for("laboratoire"))
+
+    @app.route("/laboratoire/export/<quoi>.<fmt>")
+    @login_required
+    def laboratoire_export(quoi, fmt):
+        if not g.user.is_super:
+            abort(403)
+        if quoi not in LABO_VUES + ("tout",) or fmt not in ("png", "pdf", "pptx", "xlsx"):
+            abort(404)
+        LB, _tous, recs, prov, du, au, _p, _d0, _d1, _pv = _labo_contexte()
+        if not (du and au):
+            flash(tr("Aucune donnée de laboratoire : téléversez d'abord un fichier."), "err")
+            return redirect(url_for("laboratoire"))
+        suffixe = ("_" + "".join(ch for ch in prov if ch.isalnum() or ch in "-_")) if prov else ""
+        per = du.isoformat() if du == au else f"{du:%Y-%m-%d}_au_{au:%Y-%m-%d}"
+        nom = f"Laboratoire_MVE_{quoi}{suffixe}_{per}.{fmt}"
+        out = data_dir() / "exports" / f"labo_{secrets.token_hex(6)}.{fmt}"
+        if fmt == "xlsx":
+            from core import labo_excel as LX
+            LX.classeur(recs, du, au, out)
+            return _send_and_delete(out, nom)
+        svgs = _labo_diapos(quoi, recs, du, au, prov)
+        if fmt == "png":
+            try:
+                i = max(0, int(request.args.get("page", "1")) - 1)
+            except ValueError:
+                i = 0
+            if len(svgs) > 1:
+                nom = nom.replace(".png", f"_p{min(i, len(svgs) - 1) + 1}.png")
+            svgs = [svgs[min(i, len(svgs) - 1)]]
+        from web.render_client import render_diapos
+        ok, err = render_diapos(svgs, fmt, out, tr("Laboratoire"))
+        if not ok:
+            log.error("Laboratoire : export %s impossible : %s", nom, err)
+            flash(tr("Export impossible pour le moment : réessayez dans un instant."), "err")
+            return redirect(request.referrer or url_for("laboratoire"))
+        return _send_and_delete(out, nom)
 
     # ------------------------------------------- API partenaires (super-administrateur seulement)
     def _super_seul():

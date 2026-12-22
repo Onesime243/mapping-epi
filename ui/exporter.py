@@ -78,7 +78,12 @@ class Exporter(QObject):
             return
         self.current = self.queue.popleft()
         self.busy.emit(True)
-        self.page.setHtml(self.current.html, QUrl.fromLocalFile(str(ASSETS) + "/"))
+        if len(self.current.html.encode("utf-8")) > 1_800_000:      # setHtml est limité à 2 Mo : passer par un fichier
+            f = self.tmp / f"page_{id(self.current)}.html"
+            f.write_text(self.current.html, encoding="utf-8")
+            self.page.load(QUrl.fromLocalFile(str(f)))
+        else:
+            self.page.setHtml(self.current.html, QUrl.fromLocalFile(str(ASSETS) + "/"))
 
     def _loaded(self, ok: bool):
         if not self.current:

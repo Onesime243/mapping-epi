@@ -104,3 +104,34 @@ def render_lot(items: List[dict], progression: Path, timeout: int = 0) -> Tuple[
             except OSError:
                 pass
     return (not erreurs), " | ".join(erreurs)
+
+
+def render_diapos(svgs: List[str], fmt: str, out: Path, titre: str = "", timeout: int = 300) -> Tuple[bool, str]:
+    """Diapositives SVG (menu Laboratoire) → png (première), pdf ou pptx, dans un processus séparé."""
+    from core import langue as _LG
+    job = {"langue": _LG.actuelle(), "diapos": svgs, "fmt": fmt, "out": str(out), "titre": titre}
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, encoding="utf-8") as f:
+        json.dump(job, f)
+        job_path = f.name
+    env = dict(os.environ)
+    env["QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM"] = "1"
+    if sys.platform.startswith("linux") and not env.get("DISPLAY") and not env.get("WAYLAND_DISPLAY"):
+        env.setdefault("QT_QPA_PLATFORM", "offscreen")
+        env.setdefault("QTWEBENGINE_CHROMIUM_FLAGS", "--disable-gpu --no-sandbox")
+    try:
+        with _lock:
+            from core.paths import commande
+            p = subprocess.run(commande("rendu", job_path), cwd=str(ROOT), env=env,
+                               capture_output=True, text=True, timeout=timeout)
+        if p.returncode == 0 and out.exists() and out.stat().st_size > 0:
+            return True, ""
+        return False, (p.stderr or p.stdout or "erreur inconnue").strip()[-400:]
+    except subprocess.TimeoutExpired:
+        return False, "délai dépassé"
+    except Exception as exc:
+        return False, str(exc)
+    finally:
+        try:
+            os.unlink(job_path)
+        except OSError:
+            pass

@@ -79,6 +79,51 @@ def lot(job: dict, app) -> int:
     return 0 if etat["fait"] == len(items) else (0 if etat["fait"] else 1)
 
 
+def diapos(job: dict, app) -> int:
+    """Diapositives SVG 1280 × 720 déjà construites (menu Laboratoire) → PNG (une page), PDF ou PowerPoint."""
+    from ui.exporter import Exporter, pdf_pages_to_png, pdf_to_png
+    svgs = job["diapos"]
+    out, fmt = Path(job["out"]), job["fmt"]
+    html = H.page("".join(f'<div class="page"><div class="svgpage">{s}</div></div>' for s in svgs),
+                  job.get("titre") or "Laboratoire").replace(
+        "html, body { width: 1280px; height: 720px; overflow: hidden; }", "html, body { width: 1280px; }")
+    tmp = Path(tempfile.mkdtemp(prefix="labo_"))
+    ex = Exporter()
+    result = {"ok": False}
+
+    def finish(ok, _p=None):
+        result["ok"] = bool(ok)
+        app.quit()
+
+    def after(ok, _p=None):
+        if not ok:
+            return finish(False)
+        try:
+            if fmt == "png":
+                finish(pdf_to_png(tmp / "d.pdf", out, int(job.get("largeur") or 2560)))
+            elif fmt == "pptx":
+                from pptx import Presentation
+                from pptx.util import Emu
+                prs = Presentation()
+                prs.slide_width, prs.slide_height = Emu(12192000), Emu(6858000)
+                for img in pdf_pages_to_png(tmp / "d.pdf", tmp, 2560):
+                    sl = prs.slides.add_slide(prs.slide_layouts[6])
+                    sl.shapes.add_picture(str(img), 0, 0, prs.slide_width, prs.slide_height)
+                prs.save(str(out))
+                finish(True)
+            else:
+                import shutil
+                shutil.copyfile(tmp / "d.pdf", out)
+                finish(True)
+        except Exception as exc:
+            print(exc, file=sys.stderr)
+            finish(False)
+    QTimer.singleShot(0, lambda: ex.to_pdf(html, tmp / "d.pdf", after))
+    QTimer.singleShot(240_000, lambda: finish(False))
+    app.exec()
+    return 0 if result["ok"] else 1
+
+
 def main() -> int:
     job = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
     from core import langue as _LG
@@ -86,6 +131,8 @@ def main() -> int:
     app = QApplication(sys.argv[:1])
     if "lot" in job:
         return lot(job, app)
+    if "diapos" in job:
+        return diapos(job, app)
     from ui.exporter import Exporter, pdf_pages_to_png
     c = Case.model_validate(job["case"])
     if job.get("source"):
