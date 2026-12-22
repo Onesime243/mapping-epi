@@ -71,3 +71,34 @@ def test_no_text_overflow(demo, tmp_path):
                              capture_output=True, text=True, timeout=60).stdout
         assert "__fitDone" in out or "page mapping" in out
         assert not re.search(r'class="[^"]*\boverflow\b', out), "texte tronqué dans le mapping"
+
+
+def test_multicas_frise_et_reseau():
+    """Multi-cas : frise par lieu + réseau lieux-cas ; les moyens de transport ne relient pas les cas."""
+    from datetime import date, timedelta
+    from core.models import Case, Event, Place
+    d0 = date(2026, 11, 1)
+    cases = [Case(code_cas=f"T-{i}", zs="Katwa", aire_sante="Vungi", statut=["Confirmé", "Probable", "Suspect"][i % 3],
+                  debut_symptomes=d0 + timedelta(days=i * 3)) for i in range(8)]
+    for c in cases[:5]:
+        c.places.append(Place(nom="HGR Katwa", type="Hôpital"))
+    for c in cases[3:8]:
+        c.events.append(Event(lieu="Marché de Mutiri", date_debut=c.debut_symptomes))
+    for c in cases:
+        c.places.append(Place(nom="Moto", type="Transport"))
+    svg = dashboard.render_svg(cases, "Katwa")
+    minidom.parseString(svg.encode("utf-8"))
+    assert "FRISE PAR LIEU" in svg and "RÉSEAU LIEUX-CAS" in svg
+    assert "Transport, non relié :" in svg and "Moto (8)" in svg
+    assert "Moto :" not in svg                            # pas de nœud « Moto » dans le réseau
+    assert "5 cas en 12 jours" in svg                      # bande des J0 à 21 jours ou moins d'écart
+    assert svg.count("Marché de Mutiri, HGR Katwa") + svg.count("HGR Katwa, Marché de Mutiri") == 2   # T-3 et T-4 : ponts
+    assert 'fill="#FFFFFF" stroke="' in svg                # suspect : rond vide
+    assert dashboard.est_soins(next(L for L in __import__("core.lieux", fromlist=["x"]).frequentes(cases) if L.nom == "HGR Katwa"))
+
+
+def test_multicas_sans_lieu_commun():
+    from core.models import Case
+    svg = dashboard.render_svg([Case(code_cas="A"), Case(code_cas="B")], "Katwa")
+    minidom.parseString(svg.encode("utf-8"))
+    assert svg.count("Aucun lieu commun entre les cas.") == 3

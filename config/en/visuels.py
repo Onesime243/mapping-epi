@@ -326,4 +326,12 @@ EN = {
     "Aucune piste non reliée détectée.": "No unlinked lead detected.", "{a} → {b} ?": "{a} → {b} ?", "à {lieu}": "at {lieu}",
     "ID source « {src} » porté par {n} fiches : lien de {cas} ignoré": "Source ID « {src} » held by {n} records: link of {cas} ignored",
     "{cas} : boucle dans les cas sources (lien ignoré)": "{cas}: loop in the source cases (link ignored)",
+    # tableau de bord multi-cas : frise par lieu et réseau lieux-cas
+    "Lieux fréquentés par au moins 2 cas • un point = un cas, couleur = statut • moyens de transport non reliés":
+        "Places visited by at least 2 cases • one dot = one case, colour = status • means of transport not linked",
+    "Frise par lieu": "Timeline by place", "J0 à {n} jours ou moins d'écart": "D0 {n} days or less apart",
+    "Aucune date de début des symptômes saisie.": "No symptom onset date entered.",
+    "{n} cas en {j} jours": "{n} cases in {j} days", "{n} cas sans J0": "{n} cases without D0",
+    "Réseau lieux-cas": "Places-cases network", "Structure de soins": "Health facility", "Autre lieu": "Other place",
+    "Cas relié à plusieurs lieux": "Case linked to several places", "Transport, non relié :": "Transport, not linked:",
 }
