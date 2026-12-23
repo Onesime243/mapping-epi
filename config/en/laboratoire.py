@@ -202,4 +202,12 @@ EN = {
     'Supprimer cette liste linéaire ?': 'Delete this line list?',
     "Liste linéaire sans date de réception (ex. Beni) : « reçus » datés par la date de prélèvement ; date absente, postérieure à l'analyse ou plus ancienne de 60 jours : date d'analyse.":
         "Line list without a reception date (e.g. Beni): \"received\" dated by the sampling date; missing, later than the test or more than 60 days earlier: test date.",
+    # présentation des opérations, flèches vivants / swab (23/12/2026)
+    "TOTAL DES PRÉLÈVEMENTS": "TOTAL SAMPLES", "Vivants {v} • Swab {s}": "Living {v} • Swab {s}",
+    "vivants": "living", "positivité {x}": "positivity {x}",
+    "nouveaux prélèvements, reprélèvements et swab": "new samples, resamples and swab",
+    "Trait bleu : vivants (nouveaux + reprélèvements)": "Blue bracket: living (new + resamples)",
+    "Vivants et swab": "Living and swab", "Opérations": "Operations", "Opérations :": "Operations:",
+    "Présentation des opérations": "Operations presentation",
+    "En rouge sous chaque lieu : positivité": "In red under each place: positivity",
 }

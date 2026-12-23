@@ -204,6 +204,21 @@ def test_liste_au_format_de_beni_cte_et_tendances():
     assert "CTE OICHA" in c and "MSF H" in c
 
 
+def test_presentation_operations_et_fleches_vivants_swab():
+    from render import labo_visuels as LV
+    recs, _ = _agregat()
+    j = date(2026, 12, 21)
+    d = LV.operations_diapos(recs, j, j)
+    assert len(d) == 5
+    assert "1. Échantillons reçus" in d[0] and "TOTAL DES PRÉLÈVEMENTS" in d[0] and "NOUVEAUX PRÉLÈVEMENTS" in d[0]
+    assert "positivité" in d[2] and "Cartes du laboratoire" in d[4]
+    # carte des positifs : une étiquette par province, reliée par une flèche, avec vivants et swab
+    m = LV.carte_svg(recs, "positifs", j, j)
+    assert "marker-end" in m and "Vivants 4" in m and "Swab 1" in m           # Nord-Kivu : 3 + 1 vivants, 1 swab
+    assert "marker-end" not in LV.carte_svg(recs, "recus", j, j)
+    assert d[4].count("marker-end") >= 2
+
+
 def _csrf(html):
     return re.search(r'name="csrf" value="([^"]+)"', html).group(1)
 
@@ -248,7 +263,7 @@ def test_televersement_et_export_excel(client):
                     content_type="multipart/form-data", follow_redirects=True)
     html = r.get_data(as_text=True)
     assert r.status_code == 200 and "liste linéaire lue (4 échantillons" in html
-    for vue in ("tableau", "ensemble", "lieux", "tendances", "recus", "analyses", "positifs", "encours", "cte", "cartes"):
+    for vue in ("operations", "tableau", "ensemble", "lieux", "tendances", "recus", "analyses", "positifs", "encours", "cte", "cartes"):
         assert client.get(f"/laboratoire?vue={vue}&periode=tout").status_code == 200, vue
     assert client.get("/laboratoire?vue=tendances&province=Ituri&zone=Bunia").status_code == 200
     assert client.get("/laboratoire?vue=cartes&ind=positifs&niveau=zone&pc=Ituri&zs=Bunia&periode=tout").status_code == 200

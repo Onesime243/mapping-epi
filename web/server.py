@@ -1158,7 +1158,7 @@ def create_app(store: storage.Store | None = None) -> Flask:
         return render_template("pyramide.html", ajouts=list(reversed(pyramide.ajouts())))
 
     # ------------------------------------------- Laboratoire (super-administrateurs seulement)
-    LABO_VUES = ("tableau", "ensemble", "lieux", "tendances", "recus", "analyses", "positifs", "encours", "cte", "cartes")
+    LABO_VUES = ("operations", "tableau", "ensemble", "lieux", "tendances", "recus", "analyses", "positifs", "encours", "cte", "cartes")
 
     def _labo_contexte():
         """Données et filtres de la page Laboratoire : période (du, au), province, niveau de carte."""
@@ -1198,6 +1198,8 @@ def create_app(store: storage.Store | None = None) -> Flask:
         from render import labo_visuels as LV
         zone = request.args.get("zone", "").strip() if prov else ""
         portee = " • ".join(x for x in (prov, (tr("ZS") + " " + zone) if zone else "") if x)
+        if vue == "operations":
+            return LV.operations_diapos(recs, du, au, portee, prov)
         if vue == "tableau":
             return LV.tableau_svgs(recs, du, au)
         if vue == "ensemble":

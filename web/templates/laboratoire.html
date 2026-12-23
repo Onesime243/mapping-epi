@@ -77,7 +77,7 @@
 </form>
 
 <nav class="onglets lab-onglets">
-  {% for k, lib in [("tableau", "Tableau du jour"), ("ensemble", "Vue d'ensemble"), ("lieux", "Province et ZS"), ("tendances", "Tendances"), ("recus", "1. Reçus"), ("analyses", "2. Analysés"), ("positifs", "3. Positifs"), ("encours", "4. En cours"), ("cte", "Reprélèvements CTE"), ("cartes", "5. Cartes")] %}
+  {% for k, lib in [("operations", "Opérations"), ("tableau", "Tableau du jour"), ("ensemble", "Vue d'ensemble"), ("lieux", "Province et ZS"), ("tendances", "Tendances"), ("recus", "1. Reçus"), ("analyses", "2. Analysés"), ("positifs", "3. Positifs"), ("encours", "4. En cours"), ("cte", "Reprélèvements CTE"), ("cartes", "5. Cartes")] %}
   <a class="onglet{{ ' on' if vue == k }}" href="{{ url_for('laboratoire', **dict(q, vue=k, ind=None, niveau=None, pc=None, zs=None)) }}">{{ t(lib) }}</a>{% endfor %}
 </nav>
 
@@ -107,6 +107,10 @@
   <a class="lab-dl" href="{{ url_for('laboratoire_export', quoi=vue, fmt='pdf', **q) }}"><span class="fmt pdf mini">PDF</span>PDF</a>
   <a class="lab-dl" href="{{ url_for('laboratoire_export', quoi=vue, fmt='pptx', **q) }}"><span class="fmt pptx mini">PPTX</span>PowerPoint</a>
   <a class="lab-dl" href="{{ url_for('laboratoire_export', quoi=vue, fmt='xlsx', **q) }}"><span class="fmt xlsx mini">XLSX</span>Excel</a>
+  <span class="lab-sep"></span>
+  <span class="muted">{{ t("Opérations :") }}</span>
+  <a class="lab-dl fort" href="{{ url_for('laboratoire_export', quoi='operations', fmt='pptx', **q) }}"><span class="fmt pptx mini">PPTX</span>{{ t("Présentation des opérations") }}</a>
+  <a class="lab-dl" href="{{ url_for('laboratoire_export', quoi='operations', fmt='pdf', **q) }}"><span class="fmt pdf mini">PDF</span>PDF</a>
   <span class="lab-sep"></span>
   <span class="muted">{{ t("Tout le rapport :") }}</span>
   <a class="lab-dl fort" href="{{ url_for('laboratoire_export', quoi='tout', fmt='pptx', **q) }}"><span class="fmt pptx mini">PPTX</span>{{ t("Présentation complète") }}</a>

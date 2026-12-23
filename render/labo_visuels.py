@@ -948,6 +948,82 @@ def _valeurs(recs, ind, du, au, niveau, province, zs) -> Dict[Tuple[str, ...], i
     return out
 
 
+def _valeurs_groupes(recs, ind, du, au, niveau, province, zs) -> Dict[Tuple[str, ...], Dict[str, int]]:
+    """Comme _valeurs, mais par groupe : viv (nouveaux + reprélèvements), swab, nd."""
+    out: Dict[Tuple[str, ...], Dict[str, int]] = {}
+    for r in recs:
+        if not r.n or not L.dans(r, ind, du, au):
+            continue
+        if niveau == "national":
+            k = (cle(r.province),)
+        elif niveau == "province":
+            if cle(r.province) != cle(province):
+                continue
+            k = (cle(r.zs),)
+        else:
+            if cle(r.zs) != cle(zs) or (province and cle(r.province) != cle(province)):
+                continue
+            k = (cle(r.zs), cle(r.aire))
+        if all(k):
+            g = L.groupe(r)
+            g = "viv" if g in L.VIVANTS else g
+            d = out.setdefault(k, {})
+            d[g] = d.get(g, 0) + r.n
+    return out
+
+
+def _etiquettes_groupes(out, formes, vals, grp, P, x_col, col_w, haut, zh, petit: bool, mid: str) -> set:
+    """Étiquettes reliées par une flèche : nom, total, vivants et swab (une par forme, rangées du nord au sud)."""
+    bh = 40 if petit else 54
+    gap = 5 if petit else 8
+    nmax = max(1, int((zh + gap) // (bh + gap)))
+    nmax = min(nmax, 6 if petit else 8)
+    choisies = sorted([f for f in formes if vals.get(f["cle"], 0)], key=lambda f: -vals[f["cle"]])[:nmax]
+    if not choisies:
+        return set()
+    pts = {id(f): P(*f["c"]) for f in choisies}
+    choisies.sort(key=lambda f: pts[id(f)][1])
+    ys = []
+    for f in choisies:
+        y = min(max(pts[id(f)][1] - bh / 2, haut), haut + zh - bh)
+        if ys and y < ys[-1] + bh + gap:
+            y = ys[-1] + bh + gap
+        ys.append(y)
+    for i in range(len(ys) - 1, -1, -1):          # remonter ce qui dépasse en bas
+        lim = haut + zh - bh if i == len(ys) - 1 else ys[i + 1] - bh - gap
+        ys[i] = min(ys[i], lim)
+    out.append(f'<defs><marker id="{mid}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
+               f'orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="{NAVY}"/></marker></defs>')
+    fs1, fs2 = (11.5, 10) if petit else (14, 12)
+    for f, y in zip(choisies, ys):
+        cx, cy = pts[id(f)]
+        d = grp.get(f["cle"], {})
+        viv, swab, nd = d.get("viv", 0), d.get("swab", 0), d.get("nd", 0)
+        tot = vals[f["cle"]]
+        out.append(f'<path d="M{x_col:.1f} {y + bh / 2:.1f} L{cx + 3:.1f} {cy:.1f}" fill="none" stroke="{NAVY}" '
+                   f'stroke-width="1.3" marker-end="url(#{mid})" opacity=".85"/>')
+        out.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="2.6" fill="{NAVY}"/>')
+        out.append(f'<rect x="{x_col:.1f}" y="{y:.1f}" width="{col_w:.1f}" height="{bh}" rx="7" fill="#FFFFFF" '
+                   f'stroke="{TRAIT}"/><rect x="{x_col:.1f}" y="{y:.1f}" width="4" height="{bh}" rx="2" fill="{ROUGE}"/>')
+        nom = f["nom"] if len(f["nom"]) <= (14 if petit else 18) else f["nom"][:(13 if petit else 17)] + "…"
+        out.append(f'<text x="{x_col + 10:.1f}" y="{y + fs1 + 3:.1f}" font-size="{fs1}" font-weight="800" fill="{ENCRE}">'
+                   f'{e(nom)}</text><text x="{x_col + col_w - 8:.1f}" y="{y + fs1 + 3:.1f}" font-size="{fs1}" '
+                   f'font-weight="800" fill="{ROUGE}" text-anchor="end">{nb(tot)}</text>')
+        y2 = y + fs1 + fs2 + 7
+        txt = f'<tspan fill="{GRP_COUL["nouv"]}" font-weight="800">{e(tr("Vivants"))} {nb(viv)}</tspan>  ' \
+              f'<tspan fill="{GRP_COUL["swab"]}" font-weight="800">{e(tr("Swab"))} {nb(swab)}</tspan>' + \
+              (f'  <tspan fill="{GRIS}">ND {nb(nd)}</tspan>' if nd else "")
+        out.append(f'<text x="{x_col + 10:.1f}" y="{y2:.1f}" font-size="{fs2}">{txt}</text>')
+        if not petit or bh >= 40:
+            bw = col_w - 20
+            by = y + bh - (8 if petit else 11)
+            t_ = (viv + swab + nd) or 1
+            out.append(f'<rect x="{x_col + 10:.1f}" y="{by:.1f}" width="{bw * viv / t_:.1f}" height="4" fill="{GRP_COUL["nouv"]}"/>'
+                       f'<rect x="{x_col + 10 + bw * viv / t_:.1f}" y="{by:.1f}" width="{bw * swab / t_:.1f}" height="4" '
+                       f'fill="{GRP_COUL["swab"]}"/>')
+    return {f["cle"] for f in choisies}
+
+
 def _proche(f, g) -> bool:
     a, b = f["bb"], g["bb"]
     return not (a[2] < b[0] or a[0] > b[2] or a[3] < b[1] or a[1] > b[3])
@@ -955,8 +1031,11 @@ def _proche(f, g) -> bool:
 
 def carte_svg(recs: List[L.Rec], ind: str, du: date, au: date, niveau: str = "national", province: str = "",
               zs: str = "", lien: Optional[Callable] = None, w: int = W, h: int = H, cadre: bool = True,
-              titre: str = "") -> str:
-    """Carte choroplèthe d'un indicateur. Au niveau national, cadrage sur les provinces qui ont des échantillons."""
+              titre: str = "", fleches: Optional[bool] = None) -> str:
+    """Carte choroplèthe d'un indicateur. Au niveau national, cadrage sur les provinces qui ont des échantillons.
+
+    fleches : étiquettes « vivants / swab » reliées à chaque lieu (par défaut pour les positifs)."""
+    fleches = (ind == "positifs") if fleches is None else fleches
     if niveau == "zone" and not zs:
         niveau = "province"
     if niveau == "province" and not province:
@@ -989,6 +1068,8 @@ def carte_svg(recs: List[L.Rec], ind: str, du: date, au: date, niveau: str = "na
     k = math.cos(math.radians((y0 + y1) / 2))
     lg = 250 if cadre else 0                    # légende à droite (diapositive)
     zw, zh = w - lg - 24, h - haut - bas
+    col_w = (224 if cadre else 182) if fleches and avec else 0
+    zw -= col_w + (14 if col_w else 0)
     s = min(zw / ((x1 - x0) * k), zh / (y1 - y0))
     ox = 12 + (zw - s * (x1 - x0) * k) / 2
     oy = haut + (zh - s * (y1 - y0)) / 2
@@ -1019,7 +1100,14 @@ def carte_svg(recs: List[L.Rec], ind: str, du: date, au: date, niveau: str = "na
                    'style="pointer-events:none"/>')
     # étiquettes : valeur et nom des formes avec des échantillons (les plus grandes valeurs d'abord)
     pris = []
+    appeles = set()
+    if col_w:
+        grp = _valeurs_groupes(recs, ind, du, au, niveau, province, zs)
+        fl: List[str] = []
+        appeles = _etiquettes_groupes(fl, formes, vals, grp, P, 12 + zw + 14, col_w, haut, zh, not cadre, cid + "f")
     for f in sorted(avec, key=lambda f: -vals[f["cle"]]):
+        if f["cle"] in appeles:
+            continue
         x, y = P(*f["c"])
         v = vals[f["cle"]]
         nom = f["nom"]
@@ -1042,6 +1130,8 @@ def carte_svg(recs: List[L.Rec], ind: str, du: date, au: date, niveau: str = "na
                    f'text-anchor="middle" paint-order="stroke" stroke="#fff" stroke-width="3.4" '
                    f'style="pointer-events:none">{nb(v)}</text>')
     out.append("</g>")
+    if col_w:
+        out += fl
     # légende
     items = []
     for a, b_ in cls:                     # libellés : plus petite et plus grande valeur réelles de la classe
@@ -1110,7 +1200,152 @@ def carte_multiples(recs: List[L.Rec], du: date, au: date, niveau: str = "nation
     return _fermer(out, tr("Contours : GRID3 / CIESIN, simplifiés • Source : laboratoires MVE 17 • E-Mapping DRC"))
 
 
-VUES_DIAPOS = ("tableau", "ensemble", "lieux", "tendances", "recus", "analyses", "positifs", "encours", "cte", "cartes")
+# --------------------------------------------------------------------------- 8. présentation « Opérations »
+def histogramme_groupe(x, y, w, h, cats: List[Tuple[str, Dict[str, int]]], ordre: Sequence[str],
+                       couleurs: Dict[str, str], libelles: Dict[str, str], sous: Dict[str, str] = None) -> str:
+    """Histogramme groupé vertical : un groupe de barres par catégorie (province ou ZS), valeur sur chaque barre.
+    Un trait sous les deux premières barres rappelle qu'elles forment les vivants."""
+    if not cats:
+        return _vide(x, y, w, h, tr("Aucune donnée sur la période."))
+    vmax = max(max(d.get(k, 0) for k in ordre) for _l, d in cats) or 1
+    pas_v = _pas(vmax)
+    top = math.ceil(vmax * 1.08 / pas_v) * pas_v
+    gx, gy, gw, gh = x + 46, y + 8, w - 54, h - (66 if sous else 48)
+    out = []
+    v = 0
+    while v <= top + 1e-9:
+        yy = gy + gh - gh * v / top
+        out.append(f'<line x1="{gx}" y1="{yy:.1f}" x2="{gx + gw}" y2="{yy:.1f}" stroke="#E9EDF2"/>'
+                   f'<text x="{gx - 6}" y="{yy + 4:.1f}" font-size="11" fill="{GRIS}" text-anchor="end">{nb(v)}</text>')
+        v += pas_v
+    n = len(cats)
+    pas = gw / n
+    nb_b = len(ordre)
+    bw = min(46, (pas * .78) / nb_b)
+    for i, (lib, d) in enumerate(cats):
+        x0 = gx + i * pas + (pas - bw * nb_b) / 2
+        for m, k in enumerate(ordre):
+            val = d.get(k, 0)
+            hh = gh * val / top
+            bx = x0 + m * bw
+            if k == "nd" and not val:          # « non précisé » : rien à montrer quand il est nul
+                continue
+            out.append(f'<rect x="{bx + 1:.1f}" y="{gy + gh - hh:.1f}" width="{bw - 2:.1f}" height="{max(hh, .8):.1f}" '
+                       f'rx="3" fill="{couleurs[k]}"><title>{e(lib)} : {e(libelles[k])} {nb(val)}</title></rect>')
+            fs = 12 if bw > 24 else 10
+            out.append(f'<text x="{bx + bw / 2:.1f}" y="{gy + gh - hh - 5:.1f}" font-size="{fs}" font-weight="800" '
+                       f'fill="{ENCRE}" text-anchor="middle">{nb(val)}</text>')
+        if nb_b >= 3:     # accolade des vivants (deux premières barres)
+            yb = gy + gh + 6
+            out.append(f'<path d="M{x0 + 2:.1f} {yb} v4 H{x0 + 2 * bw - 2:.1f} v-4" fill="none" stroke="{GRP_COUL["nouv"]}" '
+                       f'stroke-width="1.4"/>')
+        lab = lib if len(lib) <= int(pas / 6.6) else lib[:max(4, int(pas / 6.6) - 1)] + "…"
+        out.append(f'<text x="{gx + (i + .5) * pas:.1f}" y="{gy + gh + 28:.1f}" font-size="13" font-weight="700" '
+                   f'fill="{ENCRE}" text-anchor="middle">{e(lab)}</text>')
+        if sous and sous.get(lib):
+            out.append(f'<text x="{gx + (i + .5) * pas:.1f}" y="{gy + gh + 46:.1f}" font-size="11" fill="{ROUGE}" '
+                       f'font-weight="700" text-anchor="middle">{e(sous[lib])}</text>')
+    out.append(f'<line x1="{gx}" y1="{gy + gh}" x2="{gx + gw}" y2="{gy + gh}" stroke="#9AA6B2"/>')
+    return "".join(out)
+
+
+def _chip(x, y, w, h, coul, titre, valeur, detail, part: Optional[float]) -> str:
+    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="12" fill="#FFFFFF" stroke="{TRAIT}"/>'
+            f'<rect x="{x}" y="{y}" width="6" height="{h}" rx="3" fill="{coul}"/>'
+            f'<text x="{x + 18}" y="{y + 24}" font-size="12.5" font-weight="800" fill="{coul}">{e(titre.upper())}</text>'
+            f'<text x="{x + 18}" y="{y + 66}" font-size="36" font-weight="800" fill="{ENCRE}">{nb(valeur)}</text>'
+            + (f'<text x="{x + w - 16}" y="{y + 64}" font-size="20" font-weight="800" fill="{coul}" text-anchor="end">'
+               f'{pct(part)}</text>' if part is not None else "")
+            + f'<text x="{x + 18}" y="{y + h - 14}" font-size="12" fill="{GRIS}">{e(detail)}</text>')
+
+
+def operation_svg(recs: List[L.Rec], ind: str, du: date, au: date, portee: str = "", province: str = "") -> str:
+    """Un indicateur pour les opérations : total, nouveaux prélèvements, reprélèvements (vivants) et swab, puis
+    histogramme groupé par province (par zone de santé si une province est choisie) et part vivants / swab."""
+    b = L.bloc(recs, ind, du, au)
+    ana = L.bloc(recs, "analyses", du, au) if ind == "positifs" else None
+    out = _ouvrir(f"{NUMEROS[ind]}. {IND_LIB()[ind]}", (portee + " • " if portee else "") + periode_lib(du, au))
+    tot = b.total or 0
+    ligne_total = trf("Vivants {v} • Swab {s}", v=nb(b.g("viv")), s=nb(b.g("swab"))) + (
+        f" • ND {nb(b.g('nd'))}" if b.g("nd") else "")
+
+    def posit(k):
+        if not ana:
+            return None
+        po, ne = ana.res(k, L.POSITIF), ana.res(k, L.NEGATIF)
+        return L.positivite(po, po + ne)
+    # bandeau de chiffres
+    c = IND_COUL[ind]
+    out.append(f'<rect x="24" y="76" width="292" height="122" rx="12" fill="{c}"/>'
+               f'<text x="42" y="102" font-size="13" font-weight="800" fill="#FFFFFF" opacity=".9">'
+               f'{e(tr("TOTAL DES PRÉLÈVEMENTS"))}</text>'
+               f'<text x="42" y="156" font-size="50" font-weight="800" fill="#FFFFFF">{nb(tot)}</text>'
+               f'<text x="42" y="184" font-size="12.5" fill="#FFFFFF" opacity=".92">'
+               f'{e(ligne_total)}</text>')
+    chips = [("nouv", tr("Nouveaux prélèvements"), tr("vivants")), ("repr", tr("Reprélèvements"), tr("vivants")),
+             ("swab", tr("Swab"), tr("décès"))]
+    for i, (k, lib, qui) in enumerate(chips):
+        v = b.g(k)
+        det = qui + (" • " + trf("positivité {x}", x=pct(posit(k))) if ana else "")
+        out.append(_chip(330 + i * 313, 76, 301, 122, GRP_COUL[k], lib, v, det, 100 * v / tot if tot else None))
+    # histogramme groupé par lieu
+    if province:
+        lieux = sorted(((z if z != "?" else tr("ZS non précisée"), d) for (p_, z), d in b.par_zs.items()),
+                       key=lambda kv: -sum(kv[1].values()))[:10]
+        titre_h = tr("Par zone de santé")
+    else:
+        lieux = sorted(((p_ if p_ != "?" else tr("Non précisé"), d) for p_, d in b.par_province.items()),
+                       key=lambda kv: -sum(kv[1].values()))[:8]
+        titre_h = tr("Par province")
+    ordre = ("nouv", "repr", "swab") + (("nd",) if any(d.get("nd") for _l, d in lieux) else ())
+    sous = None
+    if ana:
+        sous = {}
+        for lib, _d in lieux:
+            src = ana.par_zs if province else ana.par_province
+            for k_, d_ in src.items():
+                nom = (k_[1] if province else k_)
+                nom = nom if nom != "?" else (tr("ZS non précisée") if province else tr("Non précisé"))
+                if nom == lib:
+                    pos = sum(b.par_zs.get(k_, {}).values()) if province else sum(b.par_province.get(k_, {}).values())
+                    an_ = sum(d_.values())
+                    sous[lib] = pct(L.positivite(pos, an_))
+    out.append(_carte_fond(24, 210, 860, 462, titre_h + " : " + tr("nouveaux prélèvements, reprélèvements et swab")))
+    out.append(legende(40, 254, [(GRP_COUL[k], GRP_LIB()[k]) for k in ordre], 12))
+    out.append(f'<text x="868" y="254" font-size="11.5" fill="{GRP_COUL["nouv"]}" text-anchor="end">'
+               f'{e(tr("Trait bleu : vivants (nouveaux + reprélèvements)"))}</text>')
+    if sous:
+        out.append(f'<text x="868" y="238" font-size="11.5" fill="{ROUGE}" font-weight="700" text-anchor="end">'
+                   f'{e(tr("En rouge sous chaque lieu : positivité"))}</text>')
+    out.append(histogramme_groupe(40, 270, 836, 396, lieux, ordre, GRP_COUL, GRP_LIB(), sous))
+    # part vivants / swab par lieu
+    out.append(_carte_fond(896, 210, 360, 462, tr("Vivants et swab")))
+    out.append(legende(912, 254, [(GRP_COUL["nouv"], tr("Vivants")), (GRP_COUL["swab"], tr("Swab"))], 12))
+    coul2 = {"viv": GRP_COUL["nouv"], "swab": GRP_COUL["swab"], "nd": GRP_COUL["nd"]}
+    lib2 = {"viv": tr("Vivants"), "swab": tr("Swab"), "nd": tr("Non précisé")}
+    yy = 276
+    hl = min(46, 380 / max(1, len(lieux)))
+    for lib, d in lieux:
+        dd = {"viv": d.get("nouv", 0) + d.get("repr", 0), "swab": d.get("swab", 0), "nd": d.get("nd", 0)}
+        out.append(f'<text x="912" y="{yy + 12:.1f}" font-size="12" font-weight="700" fill="{ENCRE}">'
+                   f'{e(lib if len(lib) <= 26 else lib[:25] + "…")}</text>'
+                   f'<text x="1240" y="{yy + 12:.1f}" font-size="12" font-weight="800" fill="{ENCRE}" text-anchor="end">'
+                   f'{nb(sum(dd.values()))}</text>')
+        out.append(_part(912, yy + 18, 328, dd, ("viv", "swab", "nd"), coul2, lib2, 16))
+        yy += hl
+    return _fermer(out)
+
+
+def operations_diapos(recs: List[L.Rec], du: date, au: date, portee: str = "", province: str = "") -> List[str]:
+    """Présentation courte pour les opérations : les quatre indicateurs puis les quatre cartes."""
+    out = [operation_svg(recs, k, du, au, portee, province) for k in L.INDICATEURS]
+    out.append(carte_multiples(recs, du, au, "province" if province else "national", province))
+    return out
+
+
+
+
+VUES_DIAPOS = ("operations", "tableau", "ensemble", "lieux", "tendances", "recus", "analyses", "positifs", "encours", "cte", "cartes")
 
 
 def toutes_les_diapos(recs: List[L.Rec], du: date, au: date, portee: str = "", province: str = "") -> List[Tuple[str, str]]:
