@@ -1,9 +1,14 @@
 """Visuels du menu Laboratoire : diapositives SVG 1280 × 720 (page web, PNG, PDF, PowerPoint).
 
-- tableau_svgs : le tableau au format du MSP (« Échantillons testés le … »), 16 sites par page ;
-- ensemble_svg : les quatre indicateurs, l'évolution quotidienne et la positivité ;
-- bloc_svg : un indicateur (reçus, analysés, positifs, en cours) en détail : nouveau prélèvement / reprélèvement
-  × sang / swab, par province, par jour ou par site ;
+Structure du tableau du MSP partout : Vivants (nouveaux prélèvements, reprélèvements) et Swab (décès), chacun en
+négatifs, positifs, total et positivité.
+
+- tableau_svgs : le tableau au format du MSP (« Échantillons testés le … »), par site ou par zone de santé ;
+- ensemble_svg : les quatre indicateurs et la positivité par groupe ;
+- lieux_svgs : reçus, testés et en cours par province et par zone de santé ;
+- tendances_svgs : courbes journalières (ensemble, provinces, zones de santé) ;
+- bloc_svg : un indicateur (reçus, analysés, positifs, en cours) par groupe, par province et par zone de santé ;
+- cte_svg : reprélèvements chez les vivants faits en CTE ou hors CTE ;
 - carte_svg : carte choroplèthe d'un indicateur (provinces, zones de santé d'une province, aires d'une zone) ;
   carte_multiples : les quatre indicateurs côte à côte.
 """
@@ -34,9 +39,11 @@ TRAIT = "#D5DCE4"
 FOND = "#F6F8FB"
 ROUGE = "#C62828"
 
-# catégories de prélèvement (teintes fixes, toujours dans cet ordre)
-CAT_COUL = {L.NOUVEAU: "#2F6DB5", L.REPREL: "#D9822B", L.ND: "#A3ADB8"}
-TYP_COUL = {L.SANG: "#9E2A2B", L.SWAB: "#2E8C83", L.AUTRE: "#7B629B", L.ND: "#A3ADB8"}
+# groupes du tableau du MSP (teintes fixes, toujours dans cet ordre ; luminosités bien séparées)
+GRP_COUL = {"nouv": "#2F6DB5", "repr": "#E08A2E", "swab": "#5B3A8C", "nd": "#A3ADB8"}
+GRP_ORDRE = ("nouv", "repr", "swab", "nd")
+CTE_COUL = {L.CTE: "#1F7A5C", L.HORS_CTE: "#E3B53B", L.ND: "#B8C0CA"}
+CTE_ORDRE = (L.CTE, L.HORS_CTE, L.ND)
 # rampe séquentielle de chaque indicateur (clair → foncé)
 RAMPES = {
     "recus": ["#DCEAF7", "#A9CBEA", "#6EA6D8", "#3A7DBF", "#1D5591"],
@@ -52,12 +59,13 @@ def IND_LIB() -> Dict[str, str]:
             "positifs": tr("Échantillons positifs"), "encours": tr("Échantillons en cours")}
 
 
-def CAT_LIB() -> Dict[str, str]:
-    return {L.NOUVEAU: tr("Nouveau prélèvement"), L.REPREL: tr("Reprélèvement"), L.ND: tr("Non précisé")}
+def GRP_LIB() -> Dict[str, str]:
+    return {"nouv": tr("Nouveaux prélèvements"), "repr": tr("Reprélèvements"), "swab": tr("Swab"),
+            "nd": tr("Non précisé"), "viv": tr("Total vivants")}
 
 
-def TYP_LIB() -> Dict[str, str]:
-    return {L.SANG: tr("Sang"), L.SWAB: tr("Swab"), L.AUTRE: tr("Autre"), L.ND: tr("Non précisé")}
+def CTE_LIB() -> Dict[str, str]:
+    return {L.CTE: tr("CTE"), L.HORS_CTE: tr("Hors CTE"), L.ND: tr("Non précisé")}
 
 
 # --------------------------------------------------------------------------- formats
@@ -181,90 +189,6 @@ def barres_horizontales(x, y, w, h, lignes: List[Tuple[str, Dict[str, int]]], or
     return "".join(out)
 
 
-def barres_jours(x, y, w, h, par_jour: Dict[str, Dict[str, int]], ordre: Sequence[str], couleurs: Dict[str, str],
-                 libelles: Dict[str, str]) -> str:
-    """Barres empilées par jour (axe des dates continu, jours sans donnée à zéro)."""
-    if not par_jour:
-        return _vide(x, y, w, h, tr("Aucune donnée sur la période."))
-    ds = sorted(date.fromisoformat(j) for j in par_jour)
-    jours = [ds[0] + timedelta(days=i) for i in range((ds[-1] - ds[0]).days + 1)]
-    vmax = max(sum(par_jour.get(j.isoformat(), {}).values()) for j in jours) or 1
-    pas_v = _pas(vmax)
-    top = math.ceil(vmax / pas_v) * pas_v
-    gx, gy, gw, gh = x + 38, y + 6, w - 46, h - 30
-    out = []
-    v = 0
-    while v <= top + 1e-9:
-        yy = gy + gh - gh * v / top
-        out.append(f'<line x1="{gx}" y1="{yy:.1f}" x2="{gx + gw}" y2="{yy:.1f}" stroke="#E9EDF2"/>')
-        out.append(f'<text x="{gx - 6}" y="{yy + 4:.1f}" font-size="10.5" fill="{GRIS}" text-anchor="end">{nb(v)}</text>')
-        v += pas_v
-    n = len(jours)
-    pas = gw / n
-    bw = max(2, min(34, pas * .72))
-    etiquette_tous = max(1, math.ceil(n / 12))
-    for i, j in enumerate(jours):
-        d = par_jour.get(j.isoformat(), {})
-        cx = gx + i * pas + (pas - bw) / 2
-        yy = gy + gh
-        tot = sum(d.values())
-        for k in ordre:
-            val = d.get(k, 0)
-            if not val:
-                continue
-            hh = gh * val / top
-            yy -= hh
-            out.append(f'<rect x="{cx:.1f}" y="{yy:.1f}" width="{bw:.1f}" height="{max(hh - 1, .8):.1f}" rx="2" '
-                       f'fill="{couleurs[k]}"><title>{court(j)} : {e(libelles[k])} {nb(val)}</title></rect>')
-        if tot and (n <= 16 or tot == max(sum(par_jour.get(z.isoformat(), {}).values()) for z in jours)):
-            out.append(f'<text x="{cx + bw / 2:.1f}" y="{yy - 4:.1f}" font-size="10.5" font-weight="700" '
-                       f'fill="{ENCRE}" text-anchor="middle">{nb(tot)}</text>')
-        if i % etiquette_tous == 0 or i == n - 1:
-            out.append(f'<text x="{cx + bw / 2:.1f}" y="{gy + gh + 15:.1f}" font-size="10.5" fill="{GRIS}" '
-                       f'text-anchor="middle">{court(j)}</text>')
-    out.append(f'<line x1="{gx}" y1="{gy + gh}" x2="{gx + gw}" y2="{gy + gh}" stroke="#9AA6B2"/>')
-    return "".join(out)
-
-
-def courbe_positivite(x, y, w, h, pos: Dict[str, int], ana: Dict[str, int]) -> str:
-    """Positivité quotidienne (%) : ligne et points ; un point par jour avec au moins un échantillon analysé."""
-    jours = sorted(date.fromisoformat(j) for j in ana if ana[j])
-    if not jours:
-        return _vide(x, y, w, h, tr("Aucun échantillon analysé sur la période."))
-    tous = [jours[0] + timedelta(days=i) for i in range((jours[-1] - jours[0]).days + 1)]
-    vals = {j: 100 * pos.get(j.isoformat(), 0) / ana[j.isoformat()] for j in jours}
-    top = min(100, max(20, math.ceil(max(vals.values()) / 10) * 10 + 10))
-    gx, gy, gw, gh = x + 38, y + 6, w - 50, h - 30
-    out = []
-    for v in range(0, int(top) + 1, 10 if top <= 50 else 20):
-        yy = gy + gh - gh * v / top
-        out.append(f'<line x1="{gx}" y1="{yy:.1f}" x2="{gx + gw}" y2="{yy:.1f}" stroke="#E9EDF2"/>')
-        out.append(f'<text x="{gx - 6}" y="{yy + 4:.1f}" font-size="10.5" fill="{GRIS}" text-anchor="end">{v} %</text>')
-    n = len(tous)
-    pas = gw / max(n, 1)
-
-    def X(j):
-        return gx + (tous.index(j) + .5) * pas
-    pts = [(X(j), gy + gh - gh * vals[j] / top, j) for j in jours]
-    if len(pts) > 1:
-        out.append('<polyline fill="none" stroke="#C2433A" stroke-width="2" points="' +
-                   " ".join(f"{a:.1f},{b:.1f}" for a, b, _ in pts) + '"/>')
-    for a, b, j in pts:
-        k = j.isoformat()
-        out.append(f'<circle cx="{a:.1f}" cy="{b:.1f}" r="4.5" fill="#C2433A" stroke="#fff" stroke-width="2">'
-                   f'<title>{court(j)} : {pct(vals[j])} ({nb(pos.get(k, 0))}/{nb(ana[k])})</title></circle>')
-        if n <= 16:
-            out.append(f'<text x="{a:.1f}" y="{b - 9:.1f}" font-size="10.5" font-weight="700" fill="{ENCRE}" '
-                       f'text-anchor="middle">{pct(vals[j]).replace(" %", "")}</text>')
-    etiquette_tous = max(1, math.ceil(n / 12))
-    for i, j in enumerate(tous):
-        if i % etiquette_tous == 0 or i == n - 1:
-            out.append(f'<text x="{gx + (i + .5) * pas:.1f}" y="{gy + gh + 15:.1f}" font-size="10.5" fill="{GRIS}" '
-                       f'text-anchor="middle">{court(j)}</text>')
-    out.append(f'<line x1="{gx}" y1="{gy + gh}" x2="{gx + gw}" y2="{gy + gh}" stroke="#9AA6B2"/>')
-    return "".join(out)
-
-
 def legende(x, y, items: List[Tuple[str, str]], taille: float = 11.5) -> str:
     out, cx = [], x
     for c, t in items:
@@ -276,12 +200,13 @@ def legende(x, y, items: List[Tuple[str, str]], taille: float = 11.5) -> str:
 
 # --------------------------------------------------------------------------- 1. tableau du MSP
 COLS = [150, 140, 62, 62, 62] + [63] * 12          # 1232 px
-EN_TETES_G = [("nouv", "#CDEAF8"), ("repr", "#EDD3EE"), ("dcd", "#F8CDB6")]
+EN_TETES_G = [("nouv", "#CDEAF8"), ("repr", "#EDD3EE"), ("swab", "#E2D7F0")]
 
 
-def tableau_svgs(recs: List[L.Rec], du: date, au: date, par_page: int = 16) -> List[str]:
-    rows, tot, sorte = L.tableau(recs, du, au)
-    titre = trf("Échantillons testés {p}", p=periode_lib(du, au))
+def tableau_svgs(recs: List[L.Rec], du: date, au: date, par_page: int = 16, par: str = "") -> List[str]:
+    rows, tot, sorte = L.tableau(recs, du, au, par)
+    titre = (trf("Échantillons testés {p}", p=periode_lib(du, au)) if sorte == "site" else
+             trf("Échantillons par province et zone de santé, {p}", p=periode_lib(du, au)))
     if not rows:
         out = _ouvrir(titre)
         out.append(_vide(0, 60, W, 600, tr("Aucune donnée de laboratoire sur la période choisie.")))
@@ -335,7 +260,7 @@ def tableau_svgs(recs: List[L.Rec], du: date, au: date, par_page: int = 16) -> L
         for k, lib in enumerate((tr("Reçus"), tr("Testés"), tr("En cours"))):
             out.append(cell(2 + k, 3 + k, y0 + h1, h2 + h3, lib, "#86C5EA", True))
         out.append(cell(5, 13, y0, h1, tr("Vivants"), "#B5E3A6", True))
-        out.append(cell(13, 17, y0, h1 + h2, tr("Décès"), "#F6C4AA", True))
+        out.append(cell(13, 17, y0, h1 + h2, tr("Swab (décès)"), "#CDBCE6", True))
         for g, (lib, fill) in enumerate(((tr("Nouveaux"), "#CDEAF8"), (tr("Reprélèvements"), "#EDD3EE"))):
             out.append(cell(5 + 4 * g, 9 + 4 * g, y0 + h1, h2, lib, fill, True))
         for g, (_k, fill) in enumerate(EN_TETES_G):
@@ -365,7 +290,7 @@ def tableau_svgs(recs: List[L.Rec], du: date, au: date, par_page: int = 16) -> L
                  (nb(r.encours), "#FFF4CF", False, ENCRE)]
             for g, (k, _f) in enumerate(EN_TETES_G):
                 neg, pos = r.g[k]
-                fond = ("#EEF7FC", "#F8EFF8", "#FDF0EA")[g]
+                fond = ("#EEF7FC", "#F8EFF8", "#F3EEF9")[g]
                 v += [(nb(neg), fond, False, ENCRE), (nb(pos), fond, True, ROUGE), (nb(neg + pos), "#FFFFFF", False, ENCRE),
                       (pct(L.positivite(pos, neg + pos) or 0.0).replace(" %", ""), "#F3F5F7", False, ENCRE)]
             return v
@@ -382,14 +307,16 @@ def tableau_svgs(recs: List[L.Rec], du: date, au: date, par_page: int = 16) -> L
             # synthèse (comme le bas du tableau du MSP)
             sy = yy + rh + 12
             if sy < 620:
-                n_, r_, d_ = tot.g["nouv"], tot.g["repr"], tot.g["dcd"]
+                n_, r_, d_ = tot.g["nouv"], tot.g["repr"], tot.g["swab"]
                 l1 = trf("Échantillons reçus {r} et analysés {a}", r=nb(tot.recus), a=nb(tot.testes)) + (
-                    " • " + trf("{n} en cours", n=nb(tot.encours)) if tot.encours else "")
+                    " • " + trf("{n} en cours", n=nb(tot.encours)) if tot.encours else "") + (
+                    " • " + trf("{n} non concluants", n=nb(tot.nc)) if tot.nc else "")
                 l2 = " ; ".join([
                     trf("{p}/{t} nouveaux positifs (positivité {x})", p=nb(n_[1]), t=nb(sum(n_)), x=pct(L.positivite(n_[1], sum(n_)))),
                     trf("{p}/{t} positifs parmi les reprélèvements (positivité {x})", p=nb(r_[1]), t=nb(sum(r_)),
                         x=pct(L.positivite(r_[1], sum(r_)))),
-                    trf("{p}/{t} décès positifs (positivité {x})", p=nb(d_[1]), t=nb(sum(d_)), x=pct(L.positivite(d_[1], sum(d_))))])
+                    trf("{p}/{t} positifs parmi les swabs (positivité {x})", p=nb(d_[1]), t=nb(sum(d_)),
+                        x=pct(L.positivite(d_[1], sum(d_))))])
                 hh = min(70, 686 - sy)
                 out.append(f'<rect x="{x0}" y="{sy}" width="{sum(COLS)}" height="{hh}" fill="#FFFFFF" stroke="#7F8B97" stroke-width=".8"/>')
                 out.append(f'<text x="{x0 + 14}" y="{sy + 24}" font-size="17" fill="#1F6FB8" font-weight="600">{e(l1)}</text>')
@@ -397,6 +324,145 @@ def tableau_svgs(recs: List[L.Rec], du: date, au: date, par_page: int = 16) -> L
                 out.append(f'<text x="{x0 + 14}" y="{sy + 52}" font-size="{t2}" fill="{ROUGE}" font-weight="600">{e(l2)}</text>')
         svgs.append(_fermer(out))
     return svgs
+
+
+# --------------------------------------------------------------------------- graphiques de séries journalières
+def _axe_dates(out, gx, gy, gw, gh, jours: List[date], pas: float):
+    n = len(jours)
+    tous = max(1, math.ceil(n / 12))
+    for i, j in enumerate(jours):
+        if i % tous == 0 or i == n - 1:
+            if i == n - 1 and i % tous and (i % tous) < tous * .6:
+                continue
+            out.append(f'<text x="{gx + (i + .5) * pas:.1f}" y="{gy + gh + 15:.1f}" font-size="10.5" fill="{GRIS}" '
+                       f'text-anchor="middle">{court(j)}</text>')
+    out.append(f'<line x1="{gx}" y1="{gy + gh}" x2="{gx + gw}" y2="{gy + gh}" stroke="#9AA6B2"/>')
+
+
+def graphe_jours(x, y, w, h, jours: List[date], piles: Dict[str, Dict[str, int]] = None,
+                 ordre: Sequence[str] = (), couleurs: Dict[str, str] = None, libelles: Dict[str, str] = None,
+                 lignes: Sequence[Tuple[List[Optional[float]], str, str, bool]] = (), pourcent: bool = False,
+                 valeurs_max: bool = True) -> str:
+    """Barres empilées par jour (piles : jour → clé → n) et lignes (valeurs par jour, couleur, libellé, pointillé)
+    sur un même axe. pourcent : axe en % (lignes seules)."""
+    if not jours:
+        return _vide(x, y, w, h, tr("Aucune donnée sur la période."))
+    piles = piles or {}
+    tot = [sum(piles.get(j.isoformat(), {}).values()) for j in jours]
+    vl = [v for l_, *_r in lignes for v in l_ if v is not None]
+    vmax = max(tot + vl + [0])
+    if not vmax:
+        return _vide(x, y, w, h, tr("Aucune donnée sur la période."))
+    if pourcent:
+        top = min(100, max(10, math.ceil(vmax / 10) * 10))
+        pas_v = 10 if top <= 50 else 20
+    else:
+        pas_v = _pas(vmax)
+        top = math.ceil(vmax / pas_v) * pas_v
+    gx, gy, gw, gh = x + 42, y + 8, w - 50, h - 32
+    out = []
+    v = 0
+    while v <= top + 1e-9:
+        yy = gy + gh - gh * v / top
+        out.append(f'<line x1="{gx}" y1="{yy:.1f}" x2="{gx + gw}" y2="{yy:.1f}" stroke="#E9EDF2"/>')
+        out.append(f'<text x="{gx - 6}" y="{yy + 4:.1f}" font-size="10.5" fill="{GRIS}" text-anchor="end">'
+                   f'{(str(int(v)) + " %") if pourcent else nb(v)}</text>')
+        v += pas_v
+    n = len(jours)
+    pas = gw / n
+    bw = max(1.2, min(30, pas * .74))
+    imax = max(range(n), key=lambda i: tot[i]) if piles else -1
+    for i, j in enumerate(jours):
+        d = piles.get(j.isoformat(), {})
+        cx = gx + i * pas + (pas - bw) / 2
+        yy = gy + gh
+        for k in ordre:
+            val = d.get(k, 0)
+            if not val:
+                continue
+            hh = gh * val / top
+            yy -= hh
+            out.append(f'<rect x="{cx:.1f}" y="{yy:.1f}" width="{bw:.1f}" height="{max(hh - (.8 if bw > 4 else 0), .6):.1f}" '
+                       f'rx="{1.5 if bw > 4 else 0}" fill="{couleurs[k]}"><title>{court(j)} : {e(libelles[k])} {nb(val)}'
+                       f'</title></rect>')
+        if valeurs_max and tot[i] and (n <= 16 or i == imax):
+            out.append(f'<text x="{cx + bw / 2:.1f}" y="{yy - 4:.1f}" font-size="10.5" font-weight="700" fill="{ENCRE}" '
+                       f'text-anchor="middle">{nb(tot[i])}</text>')
+    for vals, coul, lib, pointille in lignes:
+        pts = [(gx + (i + .5) * pas, gy + gh - gh * min(v_, top) / top, i) for i, v_ in enumerate(vals) if v_ is not None]
+        if not pts:
+            continue
+        segs, cour = [], []
+        for a, b, i in pts:                       # une coupure là où la série manque
+            if cour and i != cour[-1][2] + 1:
+                segs.append(cour)
+                cour = []
+            cour.append((a, b, i))
+        segs.append(cour)
+        for sg in segs:
+            if len(sg) > 1:
+                out.append(f'<polyline fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linejoin="round" points="' +
+                           " ".join(f"{a:.1f},{b:.1f}" for a, b, _ in sg) + '"/>')
+                tiret = 'stroke-dasharray="5 3" ' if pointille else ""
+                out.append(f'<polyline fill="none" stroke="{coul}" stroke-width="2.2" stroke-linejoin="round" '
+                           f'{tiret}points="' +
+                           " ".join(f"{a:.1f},{b:.1f}" for a, b, _ in sg) + f'"><title>{e(lib)}</title></polyline>')
+            else:
+                a, b, _ = sg[0]
+                out.append(f'<circle cx="{a:.1f}" cy="{b:.1f}" r="2.5" fill="{coul}"/>')
+        a, b, i = pts[-1]
+        val = vals[i]
+        out.append(f'<circle cx="{a:.1f}" cy="{b:.1f}" r="3.5" fill="{coul}" stroke="#fff" stroke-width="1.5">'
+                   f'<title>{e(lib)} {court(jours[i])} : {pct(val) if pourcent else nb(round(val))}</title></circle>')
+    _axe_dates(out, gx, gy, gw, gh, jours, pas)
+    return "".join(out)
+
+
+def barres_groupees(x, y, w, h, lignes: List[Tuple[str, Dict[str, int]]], ordre: Sequence[str],
+                    couleurs: Dict[str, str], libelles: Dict[str, str]) -> str:
+    """Pour chaque ligne, une barre fine par clé (côte à côte verticalement), valeur au bout."""
+    if not lignes:
+        return _vide(x, y, w, h, tr("Aucune donnée sur la période."))
+    lab_w = min(150, max(70, 7.2 * max(len(l) for l, _ in lignes)))
+    n = len(lignes)
+    pas = h / n
+    ep = max(3.5, min(9, (pas - 6) / len(ordre)))
+    vmax = max(max(d.get(k, 0) for k in ordre) for _l, d in lignes) or 1
+    bw = w - lab_w - 56
+    out = []
+    for i, (lib, d) in enumerate(lignes):
+        y0 = y + i * pas + (pas - ep * len(ordre)) / 2
+        out.append(f'<text x="{x + lab_w - 8:.1f}" y="{y0 + ep * len(ordre) / 2 + 4:.1f}" font-size="12" font-weight="600" '
+                   f'fill="{ENCRE}" text-anchor="end">{e(lib if len(lib) <= 22 else lib[:21] + "…")}</text>')
+        for m, k in enumerate(ordre):
+            v = d.get(k, 0)
+            yy = y0 + m * ep
+            ww = bw * v / vmax
+            out.append(f'<rect x="{x + lab_w:.1f}" y="{yy:.1f}" width="{max(ww, .8):.1f}" height="{ep - .8:.1f}" rx="1.5" '
+                       f'fill="{couleurs[k]}"><title>{e(lib)} : {e(libelles[k])} {nb(v)}</title></rect>')
+            out.append(f'<text x="{x + lab_w + ww + 5:.1f}" y="{yy + ep - 1.6:.1f}" font-size="{min(10.5, ep + 2.5):.1f}" '
+                       f'font-weight="700" fill="{ENCRE}">{nb(v)}</text>')
+    return "".join(out)
+
+
+def _part(x, y, w, d: Dict[str, int], ordre, couleurs, libelles, haut: int = 16) -> str:
+    """Barre 100 % de la répartition (étiquette % dans les segments assez larges)."""
+    tot = sum(d.get(k, 0) for k in ordre)
+    if not tot:
+        return f'<rect x="{x}" y="{y}" width="{w}" height="{haut}" rx="4" fill="#EEF1F5"/>'
+    out, cx = [], x
+    for k in ordre:
+        v = d.get(k, 0)
+        if not v:
+            continue
+        ww = w * v / tot
+        out.append(f'<rect x="{cx:.1f}" y="{y}" width="{max(ww - 2, 1):.1f}" height="{haut}" rx="3" fill="{couleurs[k]}">'
+                   f'<title>{e(libelles[k])} : {nb(v)} ({pct(100 * v / tot)})</title></rect>')
+        if ww > 46:
+            out.append(f'<text x="{cx + ww / 2:.1f}" y="{y + haut / 2 + 4:.1f}" font-size="11" font-weight="700" '
+                       f'fill="#FFFFFF" text-anchor="middle">{pct(100 * v / tot).replace(" %", "")} %</text>')
+        cx += ww
+    return "".join(out)
 
 
 # --------------------------------------------------------------------------- 2. vue d'ensemble
@@ -409,80 +475,282 @@ def _tuile(x, y, w, h, ind: str, b: L.Bloc, extra: str = "") -> str:
     if extra:
         out.append(f'<text x="{x + w - 18}" y="{y + 68}" font-size="20" font-weight="800" fill="{c}" text-anchor="end">'
                    f'{e(extra)}</text>')
-    # barre de répartition par catégorie
-    bx, by, bw = x + 20, y + 86, w - 40
-    tot = b.total or 1
-    cx = bx
-    for k in (L.NOUVEAU, L.REPREL, L.ND):
-        v = sum(b.matrice.get(k, {}).values())
-        if v:
-            ww = bw * v / tot
-            out.append(f'<rect x="{cx:.1f}" y="{by}" width="{max(ww - 2, 1):.1f}" height="10" rx="3" fill="{CAT_COUL[k]}">'
-                       f'<title>{e(CAT_LIB()[k])} : {nb(v)}</title></rect>')
-            cx += ww
-    if not b.total:
-        out.append(f'<rect x="{bx}" y="{by}" width="{bw}" height="10" rx="3" fill="#EEF1F5"/>')
-    nouv = sum(b.matrice.get(L.NOUVEAU, {}).values())
-    rep = sum(b.matrice.get(L.REPREL, {}).values())
-    sang = sum(m.get(L.SANG, 0) for m in b.matrice.values())
-    swab = sum(m.get(L.SWAB, 0) for m in b.matrice.values())
-    l1 = f"{tr('Nouveaux')} {nb(nouv)} • {tr('Reprél.')} {nb(rep)} • {tr('dont décès')} {nb(b.deces)}"
-    l2 = (f"{tr('Sang')} {nb(sang)} • {tr('Swab')} {nb(swab)}" if (sang or swab) else
-          tr("Sang / swab : ND (non précisé dans le fichier)"))
+    out.append(_part(x + 20, y + 86, w - 40, b.groupes, GRP_ORDRE, GRP_COUL, GRP_LIB(), 10))
+    l1 = f"{tr('Nouveaux')} {nb(b.g('nouv'))} • {tr('Reprél.')} {nb(b.g('repr'))} • {tr('Swab')} {nb(b.g('swab'))}"
+    l2 = f"{tr('Vivants')} {nb(b.g('viv'))}" + (f" • {tr('non précisé')} {nb(b.g('nd'))}" if b.g("nd") else "")
     out.append(f'<text x="{x + 20}" y="{y + 118}" font-size="12" fill="{ENCRE}">{e(l1)}</text>')
     out.append(f'<text x="{x + 20}" y="{y + 136}" font-size="12" fill="{GRIS}">{e(l2)}</text>')
     return "".join(out)
+
+
+def abr(p: str) -> str:
+    """Nord-Kivu → NK, Haut-Uele → HU, Ituri → Itu."""
+    mots = [m for m in p.replace("-", " ").split() if m]
+    return "".join(m[0].upper() for m in mots) if len(mots) > 1 else p[:3]
+
+
+def _zs_lib(p: str, z: str, multi: bool) -> str:
+    return (z if z != "?" else tr("ZS non précisée")) + (f" ({abr(p)})" if multi and p not in ("?", "") else "")
+
+
+def _leg_groupes(x, y, avec_nd: bool = False) -> str:
+    return legende(x, y, [(GRP_COUL[k], GRP_LIB()[k]) for k in GRP_ORDRE if k != "nd" or avec_nd])
 
 
 def ensemble_svg(recs: List[L.Rec], du: date, au: date, portee: str = "") -> str:
     B = {k: L.bloc(recs, k, du, au) for k in L.INDICATEURS}
     titre = tr("Laboratoire MVE : vue d'ensemble")
     out = _ouvrir(titre, (portee + " • " if portee else "") + periode_lib(du, au))
-    pos = L.positivite(B["positifs"].total, B["analyses"].total)
+    rows, tot, _s = L.tableau(recs, du, au)
+    pos = L.positivite(sum(tot.g[k][1] for k in L.GROUPES), sum(sum(tot.g[k]) for k in L.GROUPES))
     x, w, gap = 24, 300, 10.6
     for i, k in enumerate(L.INDICATEURS):
         out.append(_tuile(x + i * (w + gap), 76, w, 148, k, B[k], (tr("positivité") + " " + pct(pos)) if k == "positifs" else ""))
-    # évolution quotidienne (plusieurs jours) ou détail par site et par groupe (un seul jour)
-    ana = {j: sum(d.values()) for j, d in B["analyses"].par_jour.items()}
-    pj = {j: sum(d.values()) for j, d in B["positifs"].par_jour.items()}
-    pn = {j: {"pos": pj.get(j, 0), "neg": ana[j] - pj.get(j, 0)} for j in ana}
     pn_coul = {"pos": ROUGE, "neg": "#8FB3D4"}
     pn_lib = {"pos": tr("positifs"), "neg": tr("négatifs")}
     note_pos = lambda _l, d: f"({pct(L.positivite(d['pos'], d['pos'] + d['neg']))})"
-    if len(ana) >= 2:
-        out.append(_carte_fond(24, 238, 620, 434, tr("Échantillons analysés par jour")))
-        out.append(legende(40, 280, [(ROUGE, tr("Positifs")), ("#8FB3D4", tr("Négatifs ou indéterminés"))]))
-        out.append(barres_jours(40, 292, 590, 370, pn, ("pos", "neg"), pn_coul, pn_lib))
-        out.append(_carte_fond(656, 238, 600, 200, tr("Positivité quotidienne")))
-        out.append(courbe_positivite(668, 276, 580, 156, pj, ana))
+    # positivité par groupe (structure du tableau du MSP)
+    out.append(_carte_fond(24, 238, 620, 230, tr("Négatifs et positifs par groupe")))
+    out.append(legende(40, 280, [(ROUGE, tr("Positifs")), ("#8FB3D4", tr("Négatifs"))]))
+    v = tot.viv()
+    grp = [(tr("Nouveaux"), tot.g["nouv"]), (tr("Reprélèvements"), tot.g["repr"]), (tr("Total vivants"), v),
+           (tr("Swab"), tot.g["swab"])]
+    out.append(barres_horizontales(40, 292, 590, 170, [(l_, {"pos": g_[1], "neg": g_[0]}) for l_, g_ in grp],
+                                   ("pos", "neg"), pn_coul, pn_lib, note=note_pos))
+    # tendance (plusieurs jours) ou analysés par site (un jour)
+    S = L.serie(recs, du, au)
+    if len(S.jours) >= 2:
+        out.append(_carte_fond(24, 478, 620, 194, tr("Échantillons reçus par jour")))
+        out.append(_leg_groupes(40, 518))
+        out.append(graphe_jours(36, 526, 600, 142, S.jours, S.recus, GRP_ORDRE, GRP_COUL, GRP_LIB()))
     else:
         par_site: Dict[str, Dict[str, int]] = {}
         for r in recs:
             if L.dans(r, "analyses", du, au) and r.n:
                 d = par_site.setdefault(r.site or r.zs or tr("Non précisé"), {"pos": 0, "neg": 0})
                 d["pos" if r.res == L.POSITIF else "neg"] += r.n
-        top = sorted(par_site.items(), key=lambda kv: (-kv[1]["pos"], -sum(kv[1].values())))[:13]
-        out.append(_carte_fond(24, 238, 620, 434, tr("Analysés par site, dont positifs")))
-        out.append(legende(40, 280, [(ROUGE, tr("Positifs")), ("#8FB3D4", tr("Négatifs ou indéterminés"))]))
-        out.append(barres_horizontales(40, 292, 590, 372, top, ("pos", "neg"), pn_coul, pn_lib, note=note_pos))
-        rows, tot, _s = L.tableau(recs, du, au)
-        grp = [(tr("Nouveaux (vivants)"), tot.g["nouv"]), (tr("Reprélèvements"), tot.g["repr"]), (tr("Décès"), tot.g["dcd"])]
-        out.append(_carte_fond(656, 238, 600, 200, tr("Positivité par groupe")))
-        out.append(barres_horizontales(668, 262, 580, 170, [(l, {"pos": g[1], "neg": g[0]}) for l, g in grp],
-                                       ("pos", "neg"), pn_coul, pn_lib, note=note_pos))
-    # par province : analysés, dont positifs
+        top = sorted(par_site.items(), key=lambda kv: (-kv[1]["pos"], -sum(kv[1].values())))[:6]
+        out.append(_carte_fond(24, 478, 620, 194, tr("Analysés par site, dont positifs")))
+        out.append(barres_horizontales(40, 506, 590, 160, top, ("pos", "neg"), pn_coul, pn_lib, note=note_pos))
+    # par province : reçus, testés, en cours
     lignes = []
-    for p, d in sorted(B["analyses"].par_province.items(), key=lambda kv: -sum(kv[1].values())):
-        a = sum(d.values())
-        pp = sum(B["positifs"].par_province.get(p, {}).values())
-        lignes.append((p if p != "?" else tr("Non précisé"), {"pos": pp, "neg": a - pp}))
-    out.append(_carte_fond(656, 448, 600, 224, tr("Analysés par province, dont positifs")))
-    out.append(barres_horizontales(668, 478, 580, 186, lignes[:7], ("pos", "neg"), pn_coul, pn_lib, note=note_pos))
+    for p, _d in sorted(B["recus"].par_province.items(), key=lambda kv: -sum(kv[1].values()))[:8]:
+        lignes.append((p if p != "?" else tr("Non précisé"),
+                       {k: sum(B[k].par_province.get(p, {}).values()) for k in ("recus", "analyses", "encours")}))
+    out.append(_carte_fond(656, 238, 600, 434, tr("Par province : reçus, testés, en cours")))
+    out.append(legende(672, 280, [(IND_COUL[k], l_) for k, l_ in (("recus", tr("Reçus")), ("analyses", tr("Testés")),
+                                                                  ("encours", tr("En cours")))]))
+    out.append(barres_groupees(672, 294, 570, 370, lignes, ("recus", "analyses", "encours"), IND_COUL,
+                               {"recus": tr("Reçus"), "analyses": tr("Testés"), "encours": tr("En cours")}))
     return _fermer(out)
 
 
-# --------------------------------------------------------------------------- 3. un indicateur en détail
+# --------------------------------------------------------------------------- 3. par province et zone de santé
+def lieux_svgs(recs: List[L.Rec], du: date, au: date, portee: str = "") -> List[str]:
+    """Reçus, testés et en cours par province et par zone de santé, puis le tableau du MSP par zone de santé."""
+    B = {k: L.bloc(recs, k, du, au) for k in ("recus", "analyses", "encours")}
+    out = _ouvrir(tr("Échantillons reçus, testés et en cours par province et zone de santé"),
+                  (portee + " • " if portee else "") + periode_lib(du, au))
+    libs = {"recus": tr("Reçus"), "analyses": tr("Testés"), "encours": tr("En cours")}
+    leg = [(IND_COUL[k], libs[k]) for k in libs]
+    provs = sorted(B["recus"].par_province, key=lambda p: -sum(B["recus"].par_province[p].values()))
+    lp = [(p if p != "?" else tr("Non précisé"), {k: sum(B[k].par_province.get(p, {}).values()) for k in libs})
+          for p in provs[:8]]
+    out.append(_carte_fond(24, 76, 470, 596, tr("Par province")))
+    out.append(legende(40, 118, leg))
+    out.append(barres_groupees(40, 132, 440, 530, lp, tuple(libs), IND_COUL, libs))
+    zs = sorted(B["recus"].par_zs, key=lambda z: -sum(B["recus"].par_zs[z].values()))
+    multi = len({p for p, _z in zs}) > 1
+    lz = [(_zs_lib(p, z, multi), {k: sum(B[k].par_zs.get((p, z), {}).values()) for k in libs}) for p, z in zs[:16]]
+    out.append(_carte_fond(506, 76, 750, 596, tr("Par zone de santé") + (f" ({len(zs)})" if len(zs) > 16 else "")))
+    out.append(legende(522, 118, leg))
+    out.append(barres_groupees(522, 132, 720, 530, lz, tuple(libs), IND_COUL, libs))
+    if len(zs) > 16:
+        out.append(f'<text x="1240" y="664" font-size="11" fill="{GRIS}" text-anchor="end">'
+                   f'{e(trf("Les {n} zones de santé les plus concernées ; toutes figurent dans le tableau et l’Excel.", n=16))}</text>')
+    return [_fermer(out)] + tableau_svgs(recs, du, au, par="zs")
+
+
+# --------------------------------------------------------------------------- 4. tendances journalières
+def _mm(S: L.Serie, f: Callable[[str], float]) -> List[Optional[float]]:
+    return L.moyenne_mobile(S.jours, f, 7) if len(S.jours) >= 7 else [f(j.isoformat()) for j in S.jours]
+
+
+def _petits_multiples(titre: str, sous: str, panneaux: List[Tuple[str, List[L.Rec]]], du: date, au: date,
+                      cols: int, rangs: int) -> str:
+    out = _ouvrir(titre, sous)
+    out.append(legende(30, 92, [("#9CC0E4", tr("Reçus par jour")), (ROUGE, tr("Positifs par jour")),
+                                (NAVY, tr("Reçus, moyenne 7 jours"))], 11.5))
+    out.append(f'<text x="1250" y="92" font-size="11" fill="{GRIS}" text-anchor="end">'
+               f'{e(tr("Échelle propre à chaque graphique"))}</text>')
+    pw, ph = (1232 - (cols - 1) * 10) / cols, (560 - (rangs - 1) * 10) / rangs
+    for i, (nom, rr) in enumerate(panneaux):
+        x = 24 + (i % cols) * (pw + 10)
+        y = 104 + (i // cols) * (ph + 10)
+        S = L.serie(rr, du, au)
+        rec = sum(sum(d.values()) for d in S.recus.values())
+        pos = sum(sum(d.values()) for d in S.pos.values())
+        ana = sum(sum(d.values()) for d in S.ana.values())
+        out.append(_carte_fond(x, y, pw, ph))
+        out.append(f'<text x="{x + 12}" y="{y + 20}" font-size="13" font-weight="800" fill="{NAVY}">{e(nom)}</text>')
+        out.append(f'<text x="{x + pw - 12}" y="{y + 20}" font-size="11.5" fill="{GRIS}" text-anchor="end">'
+                   f'{e(trf("{r} reçus • {p} positifs ({x})", r=nb(rec), p=nb(pos), x=pct(L.positivite(pos, ana))))}</text>')
+        piles = {j: {"rec": sum(d.values())} for j, d in S.recus.items()}
+        posj = [sum(S.pos.get(j.isoformat(), {}).values()) or None for j in S.jours]
+        out.append(graphe_jours(x + 2, y + 28, pw - 8, ph - 32, S.jours, piles, ("rec",), {"rec": "#9CC0E4"},
+                                {"rec": tr("Reçus")}, [(_mm(S, lambda j: sum(S.recus.get(j, {}).values())), NAVY,
+                                                        tr("Reçus, moyenne 7 jours"), False),
+                                                       (posj, ROUGE, tr("Positifs"), False)], valeurs_max=False))
+    return _fermer(out)
+
+
+def tendances_svgs(recs: List[L.Rec], du: date, au: date, portee: str = "", province: str = "") -> List[str]:
+    sous = (portee + " • " if portee else "") + periode_lib(du, au)
+    S = L.serie(recs, du, au)
+    if len(S.jours) < 2:
+        out = _ouvrir(tr("Tendances journalières"), sous)
+        out.append(_vide(0, 60, W, 600, tr("Choisissez une période de plusieurs jours (7 jours, 30 jours ou Tout) "
+                                           "pour voir les courbes.")))
+        return [_fermer(out)]
+    J = S.jours
+    svgs = []
+    # A. échantillons
+    out = _ouvrir(tr("Tendance journalière des échantillons"), sous)
+    out.append(_carte_fond(24, 76, 1232, 300, tr("Échantillons reçus par jour, par groupe")))
+    out.append(_leg_groupes(430, 100, any(d.get("nd") for d in S.recus.values())))
+    out.append(legende(1000, 100, [(NAVY, tr("Moyenne 7 jours"))]))
+    out.append(graphe_jours(36, 110, 1210, 260, J, S.recus, GRP_ORDRE, GRP_COUL, GRP_LIB(),
+                            [(_mm(S, lambda j: sum(S.recus.get(j, {}).values())), NAVY, tr("Moyenne 7 jours"), False)]))
+    out.append(_carte_fond(24, 386, 610, 286, tr("Testés et en cours par jour")))
+    out.append(legende(40, 426, [(IND_COUL["analyses"], tr("Testés")), (IND_COUL["encours"], tr("En cours"))]))
+    piles = {j.isoformat(): {"t": S.testes.get(j.isoformat(), 0), "c": S.encours.get(j.isoformat(), 0)} for j in J}
+    out.append(graphe_jours(36, 436, 590, 230, J, piles, ("t", "c"), {"t": IND_COUL["analyses"], "c": IND_COUL["encours"]},
+                            {"t": tr("Testés"), "c": tr("En cours")}))
+    out.append(_carte_fond(646, 386, 610, 286, tr("Vivants et swab reçus, moyenne 7 jours")))
+    out.append(legende(662, 426, [("#2F6DB5", tr("Vivants")), (GRP_COUL["swab"], tr("Swab"))]))
+    out.append(graphe_jours(658, 436, 590, 230, J, None, (), None, None,
+                            [(_mm(S, lambda j: sum(S.recus.get(j, {}).get(k, 0) for k in L.VIVANTS)), "#2F6DB5",
+                              tr("Vivants"), False),
+                             (_mm(S, lambda j: S.recus.get(j, {}).get("swab", 0)), GRP_COUL["swab"], tr("Swab"), False)]))
+    svgs.append(_fermer(out))
+    # B. positifs et positivité
+    out = _ouvrir(tr("Tendance journalière des positifs et de la positivité"), sous)
+    out.append(_carte_fond(24, 76, 1232, 300, tr("Échantillons positifs par jour, par groupe")))
+    out.append(_leg_groupes(470, 100))
+    out.append(legende(1000, 100, [(ROUGE, tr("Moyenne 7 jours"))]))
+    out.append(graphe_jours(36, 110, 1210, 260, J, S.pos, GRP_ORDRE, GRP_COUL, GRP_LIB(),
+                            [(_mm(S, lambda j: sum(S.pos.get(j, {}).values())), ROUGE, tr("Moyenne 7 jours"), False)]))
+    out.append(_carte_fond(24, 386, 610, 286, tr("Positivité par groupe, 7 jours glissants")))
+    out.append(_leg_groupes(40, 426))
+    lig = []
+    for k in L.GROUPES:
+        lig.append((L.positivite_mobile(J, lambda j, k=k: S.pos.get(j, {}).get(k, 0),
+                                        lambda j, k=k: S.ana.get(j, {}).get(k, 0)), GRP_COUL[k], GRP_LIB()[k], False))
+    out.append(graphe_jours(36, 436, 590, 230, J, None, (), None, None, lig, pourcent=True))
+    out.append(_carte_fond(646, 386, 610, 286, tr("Positivité globale, 7 jours glissants")))
+    glob = L.positivite_mobile(J, lambda j: sum(S.pos.get(j, {}).values()), lambda j: sum(S.ana.get(j, {}).values()))
+    quot = [L.positivite(sum(S.pos.get(j.isoformat(), {}).values()), sum(S.ana.get(j.isoformat(), {}).values()))
+            for j in J]
+    out.append(legende(662, 426, [(ROUGE, tr("7 jours glissants")), ("#E9A9A3", tr("Jour par jour"))]))
+    out.append(graphe_jours(658, 436, 590, 230, J, None, (), None, None,
+                            [(quot, "#E9A9A3", tr("Jour par jour"), True), (glob, ROUGE, tr("7 jours glissants"), False)],
+                            pourcent=True))
+    out.append(f'<text x="24" y="{H - 34}" font-size="11" fill="{GRIS}">'
+               f'{e(tr("Positivité = positifs / (négatifs + positifs), calculée seulement si au moins 5 échantillons analysés sur 7 jours."))}</text>')
+    svgs.append(_fermer(out))
+    # C. par province (ensemble) ou par zone de santé (province choisie)
+    if not province:
+        provs = sorted({r.province for r in recs if r.province and r.n and L.dans(r, "recus", du, au)},
+                       key=lambda p: -sum(r.n for r in recs if r.province == p and L.dans(r, "recus", du, au)))
+        for i in range(0, min(len(provs), 12), 6):
+            pan = [(p, [r for r in recs if r.province == p]) for p in provs[i:i + 6]]
+            svgs.append(_petits_multiples(tr("Tendance journalière par province"), sous, pan, du, au, 3, 2))
+    cpt: Dict[Tuple[str, str], int] = {}
+    for r in recs:
+        if r.zs and r.n and L.dans(r, "recus", du, au):
+            cpt[(r.province, r.zs)] = cpt.get((r.province, r.zs), 0) + r.n
+    zs = sorted(cpt, key=lambda k: -cpt[k])[:9]
+    if zs:
+        pan = [(z + ("" if province else f" ({p})"), [r for r in recs if r.province == p and r.zs == z]) for p, z in zs]
+        svgs.append(_petits_multiples(tr("Tendance journalière par zone de santé") +
+                                      (f" ({tr('les 9 plus concernées')})" if len(cpt) > 9 else ""), sous, pan, du, au, 3, 3))
+    return svgs
+
+
+# --------------------------------------------------------------------------- 5. un indicateur en détail
 NUMEROS = {"recus": 1, "analyses": 2, "positifs": 3, "encours": 4}
+COLS_G = ("nouv", "repr", "viv", "swab", "tot")
+
+
+def _table_groupes(out, x, y, w, ind: str, b: L.Bloc, ana: Optional[L.Bloc]) -> float:
+    """Tableau Vivants (nouveaux, reprélèvements, total) | Swab | Total, lignes selon l'indicateur. Rend le bas."""
+    lw = 150
+    cw = (w - lw) / len(COLS_G)
+    # en-têtes : Vivants sur trois colonnes, Swab, Total
+    out.append(f'<rect x="{x + lw}" y="{y}" width="{3 * cw - 4:.1f}" height="24" rx="6" fill="#E3F1DC"/>'
+               f'<text x="{x + lw + 1.5 * cw:.1f}" y="{y + 16}" font-size="12.5" font-weight="800" fill="#2F6B22" '
+               f'text-anchor="middle">{e(tr("VIVANTS"))}</text>')
+    out.append(f'<rect x="{x + lw + 3 * cw:.1f}" y="{y}" width="{cw - 4:.1f}" height="24" rx="6" fill="#E9E1F4"/>'
+               f'<text x="{x + lw + 3.5 * cw:.1f}" y="{y + 16}" font-size="12.5" font-weight="800" fill="{GRP_COUL["swab"]}" '
+               f'text-anchor="middle">{e(tr("SWAB"))}</text>')
+    y += 30
+    libs = {"nouv": tr("Nouveaux"), "repr": tr("Reprél."), "viv": tr("Total"), "swab": tr("(décès)"), "tot": tr("TOTAL")}
+    for j, k in enumerate(COLS_G):
+        col = GRP_COUL.get(k, NAVY)
+        out.append(f'<text x="{x + lw + (j + .5) * cw:.1f}" y="{y + 12}" font-size="12.5" font-weight="800" fill="{col}" '
+                   f'text-anchor="middle">{e(libs[k])}</text>')
+    y += 22
+
+    def val_res(k, res):
+        return b.res("tot", res) if k == "tot" else b.res(k, res)
+
+    def val(k):
+        return b.total if k == "tot" else b.g(k)
+    if ind in ("recus", "encours"):
+        rangs = [(IND_LIB()[ind].replace(tr("Échantillons") + " ", "").capitalize(), val, "fort")]
+    elif ind == "analyses":
+        rangs = [(tr("Négatifs"), lambda k: val_res(k, L.NEGATIF), ""),
+                 (tr("Positifs"), lambda k: val_res(k, L.POSITIF), "rouge")]
+        if b.res("tot", L.INDET):
+            rangs.append((tr("Non concluants"), lambda k: val_res(k, L.INDET), "gris"))
+        rangs += [(tr("Total analysés"), val, "fort"),
+                  (tr("Positivité"), lambda k: L.positivite(val_res(k, L.POSITIF),
+                                                            val_res(k, L.POSITIF) + val_res(k, L.NEGATIF)), "pct")]
+    else:
+        def a_np(k):
+            return (ana.res("tot" if k == "tot" else k, L.POSITIF) + ana.res("tot" if k == "tot" else k, L.NEGATIF))
+        rangs = [(tr("Positifs"), val, "fort"), (tr("Analysés (nég. + pos.)"), a_np, ""),
+                 (tr("Positivité"), lambda k: L.positivite(val(k), a_np(k)), "pct")]
+    rh = min(64, 300 / len(rangs))
+    vmax = max([val(k) for k in ("nouv", "repr", "swab")] + [1])
+    for i, (lib, f, style) in enumerate(rangs):
+        yy = y + i * rh
+        out.append(f'<text x="{x + 4}" y="{yy + rh / 2 + 5:.1f}" font-size="13.5" font-weight="700" fill="{ENCRE}">'
+                   f'{e(lib)}</text>')
+        for j, k in enumerate(COLS_G):
+            v = f(k)
+            cx = x + lw + j * cw
+            fill, ink, taille = "#F6F8FB", ENCRE, 18
+            if style == "fort":
+                taille = 24
+                if k in ("nouv", "repr", "swab"):
+                    a = v / vmax if vmax else 0
+                    fill = RAMPES[ind][min(4, int(a * 4.999))] if v else "#F6F8FB"
+                    ink = "#FFFFFF" if v and a > .55 else ENCRE
+                else:
+                    fill = "#E7ECF3"
+            elif style == "rouge":
+                ink = ROUGE
+            elif style == "gris":
+                ink = GRIS
+            if k == "tot" and style != "pct":
+                fill = "#E7ECF3"
+            txt = pct(v) if style == "pct" else nb(v)
+            out.append(f'<rect x="{cx + 3:.1f}" y="{yy + 3:.1f}" width="{cw - 6:.1f}" height="{rh - 6:.1f}" rx="7" '
+                       f'fill="{fill}"><title>{e(lib)} • {e(GRP_LIB().get(k, tr("Total")))} : {e(txt)}</title></rect>')
+            out.append(f'<text x="{cx + cw / 2:.1f}" y="{yy + rh / 2 + taille * .36:.1f}" font-size="{taille}" '
+                       f'font-weight="800" fill="{ink}" text-anchor="middle">{e(txt)}</text>')
+    return y + len(rangs) * rh
 
 
 def bloc_svg(recs: List[L.Rec], ind: str, du: date, au: date, portee: str = "") -> str:
@@ -490,116 +758,101 @@ def bloc_svg(recs: List[L.Rec], ind: str, du: date, au: date, portee: str = "") 
     ana = L.bloc(recs, "analyses", du, au) if ind == "positifs" else None
     titre = f"{NUMEROS[ind]}. {IND_LIB()[ind]}"
     out = _ouvrir(titre, (portee + " • " if portee else "") + periode_lib(du, au))
-    c = IND_COUL[ind]
-    # matrice catégorie × type
-    out.append(_carte_fond(24, 76, 560, 596, tr("Nouveau prélèvement et reprélèvement, sang et swab")))
-    cats = b.cats() or [L.NOUVEAU, L.REPREL]
-    for k in (L.NOUVEAU, L.REPREL):
-        if k not in cats:
-            cats.insert(0 if k == L.NOUVEAU else 1, k)
-    typs = [t for t in (L.SANG, L.SWAB) if True] + [t for t in b.typs() if t not in (L.SANG, L.SWAB)]
-    nc = len(typs) + 1
-    mx, my = 44, 128
-    lw = 178
-    type_connu = any(t in (L.SANG, L.SWAB, L.AUTRE) for m in b.matrice.values() for t, v in m.items() if v) or \
-        any(r.typ != L.ND for r in recs if r.n)
-    cw = (520 - lw) / nc
-    rh = min(92, 330 / len(cats))
-    vmax = max([b.matrice.get(k, {}).get(t, 0) for k in cats for t in typs] + [1])
-    for j, t in enumerate(typs + ["tot"]):
-        lib = TYP_LIB()[t] if t != "tot" else tr("Total")
-        col = TYP_COUL.get(t, NAVY) if t != "tot" else NAVY
-        cx = mx + lw + j * cw + cw / 2
-        out.append(f'<text x="{cx:.1f}" y="{my}" font-size="13" font-weight="800" fill="{col}" text-anchor="middle">'
-                   f'{e(lib)}</text>')
-    for i, k in enumerate(cats):
-        y = my + 14 + i * rh
-        out.append(f'<rect x="{mx}" y="{y + 6}" width="5" height="{rh - 12:.1f}" rx="2" fill="{CAT_COUL[k]}"/>')
-        out.append(f'<text x="{mx + 14}" y="{y + rh / 2 + 5:.1f}" font-size="13.5" font-weight="700" fill="{ENCRE}">'
-                   f'{e(CAT_LIB()[k])}</text>')
-        row = b.matrice.get(k, {})
-        for j, t in enumerate(typs + ["tot"]):
-            v = sum(row.values()) if t == "tot" else row.get(t, 0)
-            x = mx + lw + j * cw
-            if t == "tot":
-                fill = "#EEF2F7"
-            else:
-                a = v / vmax if vmax else 0
-                fill = RAMPES[ind][min(4, int(a * 4.999))] if v else "#F6F8FB"
-            ink = "#FFFFFF" if (t != "tot" and v and v / vmax > .55) else ENCRE
-            if t in (L.SANG, L.SWAB) and not type_connu:
-                fill, ink = "#F6F8FB", "#9AA5B1"
-            out.append(f'<rect x="{x + 3:.1f}" y="{y + 3:.1f}" width="{cw - 6:.1f}" height="{rh - 6:.1f}" rx="8" fill="{fill}">'
-                       f'<title>{e(CAT_LIB()[k])} • {e(TYP_LIB().get(t, tr("Total")))} : {nb(v)}</title></rect>')
-            inconnu = t in (L.SANG, L.SWAB) and not type_connu
-            out.append(f'<text x="{x + cw / 2:.1f}" y="{y + rh / 2 + (2 if ana and not inconnu else 9):.1f}" '
-                       f'font-size="{26 if rh > 60 else 20}" font-weight="800" fill="{ink}" text-anchor="middle">'
-                       f'{"ND" if inconnu else nb(v)}</text>')
-            if ana is not None and not inconnu:
-                arow = ana.matrice.get(k, {})
-                av = sum(arow.values()) if t == "tot" else arow.get(t, 0)
-                out.append(f'<text x="{x + cw / 2:.1f}" y="{y + rh / 2 + 22:.1f}" font-size="12" fill="{ink}" '
-                           f'text-anchor="middle">{e(pct(L.positivite(v, av)))} {tr("de")} {nb(av)}</text>')
-    # ligne Total
-    y = my + 14 + len(cats) * rh + 4
-    out.append(f'<line x1="{mx}" y1="{y}" x2="{mx + 520}" y2="{y}" stroke="{TRAIT}"/>')
-    out.append(f'<text x="{mx + 14}" y="{y + 30}" font-size="14" font-weight="800" fill="{ENCRE}">{e(tr("Total"))}</text>')
-    for j, t in enumerate(typs + ["tot"]):
-        v = b.total if t == "tot" else sum(m.get(t, 0) for m in b.matrice.values())
-        txt = "ND" if (t in (L.SANG, L.SWAB) and not type_connu) else nb(v)
-        out.append(f'<text x="{mx + lw + j * cw + cw / 2:.1f}" y="{y + 31}" font-size="{24 if t == "tot" else 18}" '
-                   f'font-weight="800" fill="{c if t == "tot" else ENCRE}" text-anchor="middle">{txt}</text>')
-    yb = y + 64
-    notes = [trf("dont décès : {n}", n=nb(b.deces))]
-    if ana is not None:
-        notes.append(trf("positivité globale : {x}", x=pct(L.positivite(b.total, ana.total))))
-    if not any(sum(m.get(t, 0) for m in b.matrice.values()) for t in (L.SANG, L.SWAB)) and b.total:
-        notes.append(tr("Sang / swab non précisé dans le fichier (tableau agrégé) : ND"))
-    for i, t in enumerate(notes):
-        out.append(f'<text x="{mx}" y="{yb + i * 22}" font-size="13" font-weight="{700 if i == 0 else 500}" '
-                   f'fill="{ENCRE if i < 2 else GRIS}">{e(t)}</text>')
-    # vivants et décès, par type d'échantillon
-    ys = yb + len(notes) * 22 + 18
-    if b.total and 660 - ys > 90:
-        par_statut: Dict[str, Dict[str, int]] = {}
-        for r in recs:
-            if r.n and L.dans(r, ind, du, au):
-                k = {L.VIVANT: tr("Vivants"), L.DECES: tr("Décès")}.get(r.statut, tr("Non précisé"))
-                par_statut.setdefault(k, {}).setdefault(r.typ, 0)
-                par_statut[k][r.typ] += r.n
-        out.append(f'<line x1="{mx}" y1="{ys - 6}" x2="{mx + 520}" y2="{ys - 6}" stroke="{TRAIT}"/>')
-        out.append(f'<text x="{mx}" y="{ys + 14}" font-size="12.5" font-weight="800" fill="{NAVY}">'
-                   f'{e(tr("VIVANTS ET DÉCÈS, PAR TYPE D’ÉCHANTILLON"))}</text>')
-        typs_ord = (L.SANG, L.SWAB, L.AUTRE, L.ND)
-        out.append(legende(mx, ys + 36, [(TYP_COUL[t], TYP_LIB()[t]) for t in typs_ord
-                                          if any(d.get(t) for d in par_statut.values())], 11))
-        lignes_s = [(k, par_statut[k]) for k in (tr("Vivants"), tr("Décès"), tr("Non précisé")) if k in par_statut]
-        out.append(barres_horizontales(mx, ys + 46, 520, min(120, 660 - ys - 50), lignes_s, typs_ord, TYP_COUL, TYP_LIB()))
-    # à droite : par province puis par jour (ou par site si un seul jour)
-    cats_ord = (L.NOUVEAU, L.REPREL, L.ND)
-    out.append(_carte_fond(596, 76, 660, 288, tr("Par province")))
-    out.append(legende(612, 116, [(CAT_COUL[k], CAT_LIB()[k]) for k in cats_ord]))
+    out.append(_carte_fond(24, 76, 600, 596, tr("Vivants (nouveaux, reprélèvements) et swab")))
+    yb = _table_groupes(out, 40, 112, 570, ind, b, ana)
+    # part de chaque groupe
+    yb += 20
+    out.append(f'<text x="40" y="{yb}" font-size="12.5" font-weight="800" fill="{NAVY}">'
+               f'{e(tr("PART DE CHAQUE GROUPE"))}</text>')
+    out.append(_part(40, yb + 10, 570, b.groupes, GRP_ORDRE, GRP_COUL, GRP_LIB(), 20))
+    out.append(_leg_groupes(40, yb + 52, bool(b.g("nd"))))
+    yb += 72
+    if b.g("nd"):
+        out.append(f'<text x="40" y="{yb}" font-size="11.5" fill="{GRIS}">'
+                   f'{e(trf("Non précisé : {n} (tableau agrégé sans détail, ou catégorie absente).", n=nb(b.g("nd"))))}</text>')
+        yb += 18
+    # reprélèvements : CTE / hors CTE (liste linéaire)
+    if ind in ("recus", "analyses", "positifs") and yb < 600:
+        C = L.bilan_cte(recs, du, au)
+        if C.avec_structure:
+            out.append(f'<text x="40" y="{yb + 14}" font-size="12.5" font-weight="800" fill="{NAVY}">'
+                       f'{e(tr("REPRÉLÈVEMENTS CHEZ LES VIVANTS (REÇUS) : CTE OU HORS CTE"))}</text>')
+            out.append(_part(40, yb + 24, 570, C.classes, CTE_ORDRE, CTE_COUL, CTE_LIB(), 18))
+            out.append(legende(40, yb + 62, [(CTE_COUL[k], f"{CTE_LIB()[k]} {nb(C.classes.get(k, 0))}") for k in CTE_ORDRE]))
+    # à droite : par province, par zone de santé
     lignes = sorted(((p if p != "?" else tr("Non précisé"), d) for p, d in b.par_province.items()),
                     key=lambda kv: -sum(kv[1].values()))
-    out.append(barres_horizontales(612, 128, 630, 228, lignes[:8], cats_ord, CAT_COUL, CAT_LIB()))
-    if len(b.par_jour) >= 2:
-        out.append(_carte_fond(596, 374, 660, 298, tr("Par jour")))
-        out.append(barres_jours(612, 404, 630, 260, b.par_jour, cats_ord, CAT_COUL, CAT_LIB()))
-    else:
-        par_site: Dict[str, Dict[str, int]] = {}
-        for r in recs:
-            if L.dans(r, ind, du, au) and r.n:
-                k = r.site or r.zs or "?"
-                par_site.setdefault(k, {}).setdefault(r.cat, 0)
-                par_site[k][r.cat] += r.n
-        out.append(_carte_fond(596, 374, 660, 298, tr("Sites les plus concernés")))
-        out.append(barres_horizontales(612, 404, 630, 262,
-                                       sorted(par_site.items(), key=lambda kv: -sum(kv[1].values()))[:9],
-                                       cats_ord, CAT_COUL, CAT_LIB()))
+    np_ = min(6, len(lignes))
+    hp = 60 + max(2, np_) * 30
+    out.append(_carte_fond(636, 76, 620, hp, tr("Par province")))
+    out.append(_leg_groupes(652, 116, any(d.get("nd") for _p, d in lignes)))
+    out.append(barres_horizontales(652, 128, 590, hp - 60, lignes[:6], GRP_ORDRE, GRP_COUL, GRP_LIB()))
+    zs = sorted(b.par_zs.items(), key=lambda kv: -sum(kv[1].values()))
+    multi = len({p for (p, _z), _d in zs}) > 1
+    lz = [(_zs_lib(p, z, multi), d) for (p, z), d in zs]
+    yz = 76 + hp + 10
+    nz = max(1, min(14, int((672 - yz - 50) / 26)))
+    out.append(_carte_fond(636, yz, 620, 672 - yz, tr("Par zone de santé") +
+                           (f" ({tr('les plus concernées')})" if len(lz) > nz else "")))
+    out.append(barres_horizontales(652, yz + 38, 590, 672 - yz - 46, lz[:nz], GRP_ORDRE, GRP_COUL, GRP_LIB()))
     return _fermer(out)
 
 
-# --------------------------------------------------------------------------- 4. cartes
+# --------------------------------------------------------------------------- 6. reprélèvements : CTE ou hors CTE
+def cte_svg(recs: List[L.Rec], du: date, au: date, portee: str = "") -> str:
+    C = L.bilan_cte(recs, du, au)
+    out = _ouvrir(tr("Reprélèvements chez les vivants : en CTE ou hors CTE"),
+                  (portee + " • " if portee else "") + periode_lib(du, au))
+    if not C.avec_structure:
+        out.append(_vide(0, 60, W, 600, tr("Il faut la liste linéaire du laboratoire avec la structure de prélèvement "
+                                           "(colonne PROVENANCE) pour ce volet.")))
+        return _fermer(out)
+    x, w, gap = 24, 400, 16
+    for i, k in enumerate(CTE_ORDRE):
+        n = C.classes.get(k, 0)
+        rr = C.res.get(k, {})
+        po, ne = rr.get(L.POSITIF, 0), rr.get(L.NEGATIF, 0)
+        xx = x + i * (w + gap)
+        out.append(f'<rect x="{xx}" y="76" width="{w}" height="118" rx="12" fill="#FFFFFF" stroke="{TRAIT}"/>'
+                   f'<rect x="{xx}" y="76" width="6" height="118" rx="3" fill="{CTE_COUL[k]}"/>'
+                   f'<text x="{xx + 20}" y="102" font-size="13" font-weight="700" fill="{GRIS}">'
+                   f'{e(CTE_LIB()[k].upper())}</text>'
+                   f'<text x="{xx + 20}" y="146" font-size="40" font-weight="800" fill="{ENCRE}">{nb(n)}</text>'
+                   f'<text x="{xx + w - 18}" y="144" font-size="20" font-weight="800" fill="{CTE_COUL[k] if k != L.ND else GRIS}" '
+                   f'text-anchor="end">{pct(100 * n / C.total if C.total else None)}</text>'
+                   f'<text x="{xx + 20}" y="176" font-size="12.5" fill="{ENCRE}">'
+                   f'{e(trf("{p} positifs sur {a} analysés : positivité {x}", p=nb(po), a=nb(po + ne), x=pct(L.positivite(po, po + ne))))}'
+                   f'</text>')
+    # par jour
+    jours = [du + timedelta(days=i) for i in range((au - du).days + 1)]
+    out.append(_carte_fond(24, 206, 820, 230, tr("Reprélèvements chez les vivants reçus par jour")))
+    out.append(legende(40, 248, [(CTE_COUL[k], CTE_LIB()[k]) for k in CTE_ORDRE]))
+    out.append(graphe_jours(36, 256, 800, 176, jours, C.par_jour, CTE_ORDRE, CTE_COUL, CTE_LIB()))
+    # structures les plus fréquentes
+    top = sorted(C.structures.items(), key=lambda kv: -kv[1])[:9]
+    out.append(_carte_fond(856, 206, 400, 466, tr("Structures les plus fréquentes")))
+    for i, ((s_, c_), n) in enumerate(top):
+        yy = 252 + i * 44
+        vm = top[0][1] or 1
+        out.append(f'<text x="872" y="{yy}" font-size="12" font-weight="700" fill="{ENCRE}">'
+                   f'{e(s_ if len(s_) <= 30 else s_[:29] + "…")}</text>'
+                   f'<rect x="872" y="{yy + 8}" width="{300 * n / vm:.1f}" height="12" rx="3" fill="{CTE_COUL[c_]}">'
+                   f'<title>{e(s_)} : {nb(n)} ({e(CTE_LIB()[c_])})</title></rect>'
+                   f'<text x="{878 + 300 * n / vm:.1f}" y="{yy + 19}" font-size="11.5" font-weight="800" fill="{ENCRE}">'
+                   f'{nb(n)}</text>')
+    # par zone de santé
+    zs = sorted(C.par_zs.items(), key=lambda kv: -sum(kv[1].values()))[:7]
+    multi = len({p for (p, _z), _d in zs}) > 1
+    lz = [(_zs_lib(p, z, multi), d) for (p, z), d in zs]
+    out.append(_carte_fond(24, 446, 820, 226, tr("Par zone de santé")))
+    out.append(barres_horizontales(40, 476, 790, 190, lz, CTE_ORDRE, CTE_COUL, CTE_LIB()))
+    mots = ", ".join(L.mots_cte())
+    out.append(f'<text x="24" y="{H - 34}" font-size="11" fill="{GRIS}">'
+               f'{e(trf("CTE : structure de prélèvement contenant {m}. Non précisé : provenance vide, ou reprélèvement d’un tableau agrégé du MSP.", m=mots))}</text>')
+    return _fermer(out)
+
+
+# --------------------------------------------------------------------------- 7. cartes
 def classes(valeurs: List[int]) -> List[Tuple[int, int]]:
     """Jusqu'à 5 classes par seuils naturels (Jenks) pour les valeurs > 0 ; bornes incluses."""
     v = sorted(x for x in valeurs if x > 0)
@@ -857,12 +1110,20 @@ def carte_multiples(recs: List[L.Rec], du: date, au: date, niveau: str = "nation
     return _fermer(out, tr("Contours : GRID3 / CIESIN, simplifiés • Source : laboratoires MVE 17 • E-Mapping DRC"))
 
 
+VUES_DIAPOS = ("tableau", "ensemble", "lieux", "tendances", "recus", "analyses", "positifs", "encours", "cte", "cartes")
+
+
 def toutes_les_diapos(recs: List[L.Rec], du: date, au: date, portee: str = "", province: str = "") -> List[Tuple[str, str]]:
     """(clé, svg) de toutes les diapositives, dans l'ordre de la présentation."""
     out = [(f"tableau{i + 1}", s) for i, s in enumerate(tableau_svgs(recs, du, au))]
     out.append(("ensemble", ensemble_svg(recs, du, au, portee)))
+    out += [(f"lieux{i + 1}", s) for i, s in enumerate(lieux_svgs(recs, du, au, portee))]
+    if du < au:
+        out += [(f"tendances{i + 1}", s) for i, s in enumerate(tendances_svgs(recs, du, au, portee, province))]
     for k in L.INDICATEURS:
         out.append((k, bloc_svg(recs, k, du, au, portee)))
+    if L.bilan_cte(recs, du, au).avec_structure:
+        out.append(("cte", cte_svg(recs, du, au, portee)))
     out.append(("cartes", carte_multiples(recs, du, au, "province" if province else "national", province)))
     for k in L.INDICATEURS:
         out.append((f"carte-{k}", carte_svg(recs, k, du, au, "province" if province else "national", province)))

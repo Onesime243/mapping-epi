@@ -1158,16 +1158,17 @@ def create_app(store: storage.Store | None = None) -> Flask:
         return render_template("pyramide.html", ajouts=list(reversed(pyramide.ajouts())))
 
     # ------------------------------------------- Laboratoire (super-administrateurs seulement)
-    LABO_VUES = ("tableau", "ensemble", "recus", "analyses", "positifs", "encours", "cartes")
+    LABO_VUES = ("tableau", "ensemble", "lieux", "tendances", "recus", "analyses", "positifs", "encours", "cte", "cartes")
 
     def _labo_contexte():
         """Données et filtres de la page Laboratoire : période (du, au), province, niveau de carte."""
         from core import labo as LB
         tous = LB.tous()
         prov = request.args.get("province", "").strip()
-        recs = LB.filtrer(tous, prov) if prov else tous
+        zone = request.args.get("zone", "").strip() if prov else ""
+        recs = LB.filtrer(tous, prov, zone) if prov else tous
         d0, d1 = LB.bornes(tous)
-        periode = request.args.get("periode", "jour")
+        periode = request.args.get("periode") or ("tout" if request.args.get("vue") in ("tendances", "cte") else "jour")
 
         def _d(k):
             try:
@@ -1195,11 +1196,18 @@ def create_app(store: storage.Store | None = None) -> Flask:
 
     def _labo_diapos(vue, recs, du, au, prov, ind="recus"):
         from render import labo_visuels as LV
-        portee = prov or ""
+        zone = request.args.get("zone", "").strip() if prov else ""
+        portee = " • ".join(x for x in (prov, (tr("ZS") + " " + zone) if zone else "") if x)
         if vue == "tableau":
             return LV.tableau_svgs(recs, du, au)
         if vue == "ensemble":
             return [LV.ensemble_svg(recs, du, au, portee)]
+        if vue == "lieux":
+            return LV.lieux_svgs(recs, du, au, portee)
+        if vue == "tendances":
+            return LV.tendances_svgs(recs, du, au, portee, prov)
+        if vue == "cte":
+            return [LV.cte_svg(recs, du, au, portee)]
         if vue in ("recus", "analyses", "positifs", "encours"):
             return [LV.bloc_svg(recs, vue, du, au, portee)]
         if vue == "cartes":
@@ -1233,9 +1241,12 @@ def create_app(store: storage.Store | None = None) -> Flask:
             else:
                 svgs = _labo_diapos(vue, recs, du, au, prov)
         tot = LB.tableau(recs, du, au)[1] if du and au else None
+        zones = sorted({r.zs for r in LB.filtrer(tous, prov) if r.zs}) if prov else []
         return render_template("laboratoire.html", vue=vue, svgs=svgs, du=du, au=au, d0=d0, d1=d1, periode=periode,
-                               prov=prov, provinces=provinces, ind=ind, niveau=niveau, pc=pc, zc=zc, tot=tot,
+                               prov=prov, provinces=provinces, zone=request.args.get("zone", "") if prov else "",
+                               zones=zones, ind=ind, niveau=niveau, pc=pc, zc=zc, tot=tot,
                                journal=LB.journal()[:15], jours_agregats=LB.jours_agregats(),
+                               listes=LB.listes_resume(), sites_labo=LB.noms_sites(),
                                a_liste=any(r.source == "liste" for r in tous), n=sum(r.n for r in tous),
                                n_jours=len({r.recu for r in tous}))
 
@@ -1253,10 +1264,13 @@ def create_app(store: storage.Store | None = None) -> Flask:
         if not fichiers:
             flash(tr("Choisissez au moins un fichier (PDF, Excel ou CSV)."), "err")
             return redirect(url_for("laboratoire"))
+        labo = request.form.get("labo", "").strip()
+        if labo and labo not in LB.noms_sites():
+            labo = ""
         for f in fichiers:
             nom = f.filename
             try:
-                lu = LB.lire_fichier(nom, f.read(), jour)
+                lu = LB.lire_fichier(nom, f.read(), jour, labo)
                 res = LB.enregistrer(lu, nom, g.user.username)
             except Exception as exc:          # fichier illisible : message clair, rien n'est enregistré
                 log.warning("Laboratoire : %s illisible (%s)", nom, exc)
@@ -1277,6 +1291,10 @@ def create_app(store: storage.Store | None = None) -> Flask:
             else:
                 msg = trf("{f} : liste linéaire lue ({n} échantillons, du {a} au {b}).", f=nom, n=res["lignes"],
                           a=res["du"], b=res["au"])
+                msg += " " + (trf("Laboratoire : {l} (remplace ses lignes des tableaux agrégés sur ces jours).", l=res["labo"])
+                              if res.get("labo") else
+                              tr("Laboratoire non reconnu : la liste remplace tous les tableaux agrégés sur ces jours. "
+                                 "Choisissez le laboratoire au téléversement pour l'éviter."))
                 if lu["info"].get("sans_date"):
                     msg += " " + trf("{n} ligne(s) sans date ignorée(s).", n=lu["info"]["sans_date"])
             flash(msg, "ok")
@@ -1288,6 +1306,12 @@ def create_app(store: storage.Store | None = None) -> Flask:
         if not g.user.is_super:
             abort(403)
         from core import labo as LB
+        if "liste" in request.form:
+            lab = request.form.get("liste", "")
+            if LB.supprimer_liste(lab):
+                log.info("Laboratoire : liste linéaire %r supprimée par %s", lab, g.user.username)
+                flash(trf("Liste linéaire {l} supprimée.", l=lab or tr("sans laboratoire")), "ok")
+            return redirect(url_for("laboratoire"))
         j = request.form.get("jour", "")
         if LB.supprimer_jour(j):
             log.info("Laboratoire : tableau du %s supprimé par %s", j, g.user.username)
@@ -1305,7 +1329,8 @@ def create_app(store: storage.Store | None = None) -> Flask:
         if not (du and au):
             flash(tr("Aucune donnée de laboratoire : téléversez d'abord un fichier."), "err")
             return redirect(url_for("laboratoire"))
-        suffixe = ("_" + "".join(ch for ch in prov if ch.isalnum() or ch in "-_")) if prov else ""
+        zone = request.args.get("zone", "").strip() if prov else ""
+        suffixe = "".join("_" + "".join(ch for ch in x if ch.isalnum() or ch in "-_") for x in (prov, zone) if x)
         per = du.isoformat() if du == au else f"{du:%Y-%m-%d}_au_{au:%Y-%m-%d}"
         nom = f"Laboratoire_MVE_{quoi}{suffixe}_{per}.{fmt}"
         out = data_dir() / "exports" / f"labo_{secrets.token_hex(6)}.{fmt}"

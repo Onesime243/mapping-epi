@@ -1,0 +1,10 @@
+# Structures de prélèvement comptées comme CTE (menu Laboratoire, reprélèvements chez les vivants).
+# Un mot ou une expression par ligne, en majuscules sans accents. Une structure est « CTE » si l'un de ces mots
+# y figure comme mot entier (ex. « CTE OICHA », « CT. MUKULYA », « CTE-MSF-H-BENI », « MSF-H »).
+# Toute autre structure renseignée est « hors CTE » ; une structure vide est « non précisée ».
+CTE
+CT
+CENTRE DE TRAITEMENT
+MSF
+UNICHIR
+IMC

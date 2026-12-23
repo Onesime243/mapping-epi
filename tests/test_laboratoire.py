@@ -45,14 +45,14 @@ def test_tableau_agrege_lu_comme_le_msp():
     rows, tot, sorte = L.tableau(recs, j, j)
     assert sorte == "site"
     assert (tot.recus, tot.testes, tot.encours) == (22, 21, 1)
-    assert tot.g == {"nouv": [6, 4], "repr": [4, 2], "dcd": [4, 1]}
+    assert tot.g == {"nouv": [6, 4], "repr": [4, 2], "swab": [4, 1]}       # décès du MSP = swab
     sites = {(r.province, r.site) for r in rows}
     assert ("Haut-Uele", "Isiro") in sites            # site à zéro gardé, province lue en tête de ligne
     assert ("Ituri", "LPSP Bunia") in sites and ("Nord-Kivu", "Beni") in sites
     bunia = [r for r in recs if r.site == "LPSP Bunia"][0]
     assert (bunia.province, bunia.zs) == ("Ituri", "Bunia")      # site rattaché à sa zone de santé
     b = L.bloc(recs, "positifs", j, j)
-    assert b.total == 7 and b.deces == 1
+    assert b.total == 7 and b.g("swab") == 1 and b.g("viv") == 6
     assert L.bloc(recs, "encours", j, j).total == 1
 
 
@@ -96,7 +96,7 @@ def test_liste_lineaire_reconnue_sans_nom_ni_telephone():
     assert r4.res == L.POSITIF
     du, au = date(2026, 12, 20), date(2026, 12, 21)
     b = L.bloc(lu["recs"], "positifs", du, au)
-    assert b.matrice == {L.NOUVEAU: {L.SANG: 1}, L.REPREL: {L.SWAB: 1}}
+    assert b.groupes == {"nouv": 1, "repr": 1}
     assert L.bloc(lu["recs"], "encours", du, au).total == 1
     # le premier jour seul : E3 n'est pas encore reçu, E2 reçu mais résultat le lendemain → en cours ce jour-là
     assert L.bloc(lu["recs"], "encours", du, du).total == 1
@@ -112,6 +112,17 @@ def test_stockage_liste_prime_sur_le_tableau_des_memes_jours():
     assert L.supprimer_jour("2026-12-21") and L.jours_agregats() == []
 
 
+def test_liste_d_un_laboratoire_ne_remplace_que_sa_ligne():
+    recs, info = _agregat()
+    L.enregistrer({"sorte": "agregat", "recs": recs, "jour": date(2026, 12, 21), "info": info}, "t.pdf", "adminone")
+    lu = L.lire_fichier("Beni_resultats_21-12-2026.xlsx", _liste_xlsx())
+    assert lu["labo"] == "Beni"                             # reconnu dans le nom du fichier
+    L.enregistrer(lu, "Beni_resultats.xlsx", "adminone")
+    assert sum(r.n for r in L.tous()) == 22 - 10 + 4        # la ligne Beni du tableau est remplacée par la liste
+    assert L.listes_resume()[0][:2] == ("Beni", 4)
+    assert L.supprimer_liste("Beni") and sum(r.n for r in L.tous()) == 22
+
+
 def test_visuels_et_classeur(tmp_path):
     from core import labo_excel as LX
     from render import labo_visuels as LV
@@ -120,14 +131,77 @@ def test_visuels_et_classeur(tmp_path):
     t = LV.tableau_svgs(recs, j, j)
     assert len(t) == 1 and "TOTAL GÉNÉRAL" in t[0] and "Échantillons testés le 21 décembre 2026" in t[0]
     assert "4/10 nouveaux positifs (positivité 40,0 %)" in t[0]
-    assert "ND" in LV.bloc_svg(recs, "recus", j, j)        # sang / swab inconnus dans le tableau agrégé
+    assert "1/5 positifs parmi les swabs (positivité 20,0 %)" in t[0] and "Swab (décès)" in t[0]
+    b = LV.bloc_svg(recs, "analyses", j, j)
+    assert "VIVANTS" in b and "SWAB" in b and "Total analysés" in b
+    assert "Les {n}" not in LV.lieux_svgs(recs, j, j)[0]
+    assert "plusieurs jours" in LV.tendances_svgs(recs, j, j)[0]          # un seul jour : pas de courbe
     cartes = LV.carte_multiples(recs, j, j)
     assert cartes.count("<svg") == 5
     assert LV.classes([1, 4, 8, 8, 13, 237, 304])[-1][1] == 304
     out = LX.classeur(recs, j, j, tmp_path / "labo.xlsx")
     from openpyxl import load_workbook
-    ws = load_workbook(out)["Tableau MSP"]
-    assert ws["B6"].value == "Beni" and ws["G6"].value == 3
+    wb = load_workbook(out)
+    ws = wb["Tableau MSP"]
+    assert ws["B6"].value == "Beni" and ws["G6"].value == 3 and ws["N3"].value == "Swab (décès)"
+    assert {"Tableau par ZS", "Par jour", "CTE ou hors CTE"} <= set(wb.sheetnames)
+
+
+def _liste_beni() -> bytes:
+    """Liste au format du laboratoire de Beni (en-têtes en ligne 5, PROVENANCE, résultats non concluants)."""
+    wb = Workbook()
+    ws = wb.active
+    for t in ("REPUBLIQUE DEMOCRATIQUE DU CONGO", "Ministère de la Santé Publique", "INRB", ""):
+        ws.append([t])
+    ws.append(["N°", "ID labo \n(NUMERO DE L' ECHANTILLON)", "\n(NUMERO EPIDEMIOLOGIQUE)",
+               "Nouveau prelevement ou reprelevement?", "Date de Notification \n(DD/MM/YYYY)",
+               "Statut du patient au moment collecte échantillon \n(DCD, VIVANT)", "NOMS", "Age \n(nombre)",
+               "Sexe \n(Homme,Femme)", "Province", "Zone de Santé Debut maladie", "AIRE DE SANTE", "PROVENANCE",
+               "Type d'Echantillon", "Date de Prelevement (DD/MM/YYYY)", "Date d'Analyse (DD/MM/YYYY)", "RESULTAT FINAL"])
+    lignes = [
+        (1, "FHV-NK-BEN-26-001", "", "Nouveau Prélèvement", "2026-12-01", "Vivant", "NOM FICTIF A", 30, "Homme", "Nord-Kivu",
+         "BENI", "MALEPE", "CS. MALEPE", "Sang total", "01/12/2026", "02/12/2026", "POSITIF"),
+        (2, "FHV-NK-BEN-26-002", "RDC-NKV-OIC-0001", "Ré-Prélèvement", "2026-12-01", "Vivant", "NOM FICTIF B", 25, "Femme",
+         "NORD KIVU", "OICHA", "", "CTE OICHA", "Sang total", "02/12/2026", "03/12/2026", "NEGATIF"),
+        (3, "FHV-NK-BEN-26-003", "", "Ré-Prélèvement", "2026-12-02", "Vivant", "NOM FICTIF C", 40, "Homme", "Nord-Kivu",
+         "BENI", "", "MSF-H", "Sang total", "03/12/2026", "03/12/2026", "POSITIF"),
+        (4, "FHV-NK-BEN-26-004", "", "Re-prelevement", "2026-12-03", "Vivant", "NOM FICTIF D", 22, "Femme", "Nord-Kivu",
+         "BENI", "", "", "Sang", "2028-07-28", "04/12/2026", "REPRELEVEMENT"),
+        (5, "FHV-NK-BEN-26-005", "", "Nouveau Prélèvement", "2026-12-03", "Décédé", "NOM FICTIF E", 60, "Homme", "Nord-Kivu",
+         "MANDIMA", "", "HGR BENI", "Ecouvillon Bucal(Oral,Salive)", "03/12/2026", "04/12/2026", "POSITIF"),
+    ]
+    for r in lignes:
+        ws.append(list(r))
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+def test_liste_au_format_de_beni_cte_et_tendances():
+    lu = L.lire_fichier("Beni_MVE17_Partage_Resultats_04-12-2026.xlsx", _liste_beni())
+    assert lu["labo"] == "Beni" and len(lu["recs"]) == 5
+    col = lu["info"]["colonnes"]
+    assert col["structure"] == "PROVENANCE" and "site" not in col          # l'ID labo n'est pas pris pour un site
+    texte = repr([r.__dict__ for r in lu["recs"]])
+    assert "FICTIF" not in texte and "FHV-NK" not in texte and "RDC-NKV" not in texte
+    r1, r2, r3, r4, r5 = lu["recs"]
+    assert [L.groupe(r) for r in lu["recs"]] == ["nouv", "repr", "repr", "repr", "swab"]
+    assert r2.province == "Nord-Kivu" and r1.site == "Beni"
+    assert (r4.res, r4.recu) == (L.INDET, "2026-12-04")      # « reprélèvement » demandé = non concluant ; date 2028 écartée
+    assert r5.province == "Ituri" and r5.zs == "Mandima"     # ZS d'une autre province : province corrigée
+    assert [L.classe_cte(r.structure) for r in (r1, r2, r3, r4)] == [L.HORS_CTE, L.CTE, L.CTE, L.ND]
+    du, au = date(2026, 12, 1), date(2026, 12, 4)
+    C = L.bilan_cte(lu["recs"], du, au)
+    assert C.classes == {L.CTE: 2, L.ND: 1} and C.avec_structure
+    rows, tot, _s = L.tableau(lu["recs"], du, au, "zs")
+    assert tot.nc == 1 and tot.g["repr"] == [1, 1] and tot.g["swab"] == [0, 1]
+    S = L.serie(lu["recs"], du, au)
+    assert len(S.jours) == 4 and S.pos["2026-12-03"] == {"repr": 1}
+    from render import labo_visuels as LV
+    svgs = LV.tendances_svgs(lu["recs"], du, au)
+    assert len(svgs) >= 3 and "POSITIVITÉ PAR GROUPE" in svgs[1]
+    c = LV.cte_svg(lu["recs"], du, au)
+    assert "CTE OICHA" in c and "MSF H" in c
 
 
 def _csrf(html):
@@ -174,8 +248,9 @@ def test_televersement_et_export_excel(client):
                     content_type="multipart/form-data", follow_redirects=True)
     html = r.get_data(as_text=True)
     assert r.status_code == 200 and "liste linéaire lue (4 échantillons" in html
-    for vue in ("tableau", "ensemble", "recus", "analyses", "positifs", "encours", "cartes"):
+    for vue in ("tableau", "ensemble", "lieux", "tendances", "recus", "analyses", "positifs", "encours", "cte", "cartes"):
         assert client.get(f"/laboratoire?vue={vue}&periode=tout").status_code == 200, vue
+    assert client.get("/laboratoire?vue=tendances&province=Ituri&zone=Bunia").status_code == 200
     assert client.get("/laboratoire?vue=cartes&ind=positifs&niveau=zone&pc=Ituri&zs=Bunia&periode=tout").status_code == 200
     x = client.get("/laboratoire/export/tableau.xlsx?periode=tout")
     assert x.status_code == 200 and x.data[:2] == b"PK"

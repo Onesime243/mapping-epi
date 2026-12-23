@@ -25,10 +25,11 @@ from collections import defaultdict
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timedelta
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Tuple
+from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
 ROOT = Path(__file__).resolve().parent.parent
 SITES_CSV = ROOT / "config" / "labo_sites.csv"
+CTE_TXT = ROOT / "config" / "labo_cte.txt"
 
 NOUVEAU, REPREL, ND = "Nouveau", "Reprélèvement", "ND"
 VIVANT, DECES = "Vivant", "Décès"
@@ -36,6 +37,10 @@ SANG, SWAB, AUTRE = "Sang", "Swab", "Autre"
 POSITIF, NEGATIF, INDET, EN_COURS = "Positif", "Négatif", "Indéterminé", "En cours"
 
 INDICATEURS = ("recus", "analyses", "positifs", "encours")
+# groupes du tableau du MSP : vivants (nouveaux, reprélèvements) et swab (décès)
+GROUPES = ("nouv", "repr", "swab")
+VIVANTS = ("nouv", "repr")
+CTE, HORS_CTE = "CTE", "Hors CTE"
 _lock = threading.Lock()
 
 
@@ -110,6 +115,7 @@ class Rec:
     res: str = EN_COURS             # Positif / Négatif / Indéterminé / En cours
     n: int = 1
     source: str = "liste"           # liste / agregat
+    structure: str = ""             # structure de prélèvement (PROVENANCE), liste linéaire seulement
 
     @property
     def d_recu(self) -> Optional[date]:
@@ -227,7 +233,8 @@ def lignes_agregat(lignes: Iterable[List], jour: date) -> Tuple[List[Rec], dict]
             somme += neg + pos
             for res, n in ((NEGATIF, neg), (POSITIF, pos)):
                 if n:
-                    recs.append(Rec(d, d, prov, zs, "", site, cat, statut, ND, res, n, "agregat"))
+                    recs.append(Rec(d, d, prov, zs, "", site, cat, statut, SWAB if statut == DECES else SANG, res, n,
+                                    "agregat"))
         if encours:
             recs.append(Rec(d, "", prov, zs, "", site, ND, ND, ND, EN_COURS, encours, "agregat"))
         if not recus:          # site sans échantillon ce jour : gardé (ligne à zéro du tableau)
@@ -297,7 +304,8 @@ def _cls_res(v) -> Optional[str]:
         return POSITIF
     if re.search(r"\bEN COURS\b|\bATTENTE\b|\bPENDING\b|\bNON ANALYSE\b", t):
         return EN_COURS
-    if re.search(r"\bINVALIDE?\b|\bINDETERMIN\w*|\bERREUR\b|\bREJET\w*|\bNON CONCLUANT\b|\bINCONCLU\w*", t):
+    if re.search(r"\bINVALIDE?\b|\bINDETERMIN\w*|\bERREUR\b|\bREJET\w*|\bNON CONCLUANT\b|\bINCONCLU\w*|"
+                 r"\bMAUVAIS\b|\bINSUFFISANT\w*|\bRE ?PREL\w*|\bNON CONFORME\b|\bHEMOLYS\w*", t):
         return INDET
     return None
 
@@ -309,7 +317,9 @@ _COLONNES = {
     "province": ([("PROVINCE",), ("DPS",)], ("LABO",)),
     "zs": ([("ZONE", "SANTE"), ("ZS",)], ("AIRE",)),
     "aire": ([("AIRE", "SANTE"), ("AS",)], ()),
-    "site": ([("LABORATOIRE",), ("LABO",), ("SITE",)], ("DATE",)),
+    "structure": ([("PROVENANCE",), ("STRUCTURE",), ("FOSA",), ("FORMATION", "SANITAIRE"), ("LIEU", "PRELEVEMENT"),
+                   ("SITE", "PRELEVEMENT")], ("DATE",)),
+    "site": ([("LABORATOIRE",), ("LABO",), ("SITE",)], ("DATE", "ID", "NUMERO", "CODE", "PRELEVEMENT", "N")),
     "typ": ([("TYPE", "ECHANTILLON"), ("NATURE",), ("SPECIMEN",), ("ECHANTILLON",), ("TYPE", "PRELEVEMENT")], ("DATE", "CODE", "NUMERO", "ID")),
     "cat": ([("REPRELEVEMENT",), ("NOUVEAU",), ("CATEGORIE",), ("TYPE", "PRELEVEMENT"), ("PRELEVEMENT",)], ("DATE",)),
     "statut": ([("STATUT",), ("VIVANT",), ("DECES",), ("ETAT",), ("ISSUE",)], ("DATE",)),
@@ -330,7 +340,7 @@ def _choisir_colonnes(entetes: List[str], lignes: List[List]) -> Dict[str, int]:
     H = [norm(h) for h in entetes]
     pris: Dict[str, int] = {}
     utilises = set()
-    for cle in ("recu", "resultat_le", "province", "zs", "aire", "site"):
+    for cle in ("recu", "resultat_le", "province", "zs", "aire", "structure", "site"):
         for j, h in enumerate(H):
             if j not in utilises and h and _entete_ok(h, cle):
                 pris[cle] = j
@@ -368,8 +378,16 @@ def _rangee_entete(rows: List[List]) -> int:
     return best if best_n >= 3 else -1
 
 
-def lignes_liste(rows: List[List]) -> Tuple[List[Rec], dict]:
-    """Liste linéaire (première ligne d'en-têtes reconnue) → un enregistrement par échantillon."""
+def _plausible(d: Optional[date]) -> Optional[date]:
+    """Écarte les dates mal saisies (2016, 2028…) : seules 2025 à demain sont gardées."""
+    return d if d and date(2025, 1, 1) <= d <= date.today() + timedelta(days=1) else None
+
+
+def lignes_liste(rows: List[List], labo: str = "") -> Tuple[List[Rec], dict]:
+    """Liste linéaire (ligne d'en-têtes reconnue) → un enregistrement par échantillon.
+
+    labo : laboratoire qui a produit la liste (sert de « site » si le fichier n'a pas de colonne de site).
+    Date de réception absente, postérieure au résultat ou antérieure de plus de 60 jours : date du résultat."""
     i = _rangee_entete(rows)
     if i < 0:
         return [], {"erreur": "en-têtes non reconnus"}
@@ -387,8 +405,10 @@ def lignes_liste(rows: List[List]) -> Tuple[List[Rec], dict]:
     for r in corps:
         if not any(x not in (None, "") for x in r):
             continue
-        dr, dres = lire_date(v(r, "recu")), lire_date(v(r, "resultat_le"))
+        dr, dres = _plausible(lire_date(v(r, "recu"))), _plausible(lire_date(v(r, "resultat_le")))
         res = _cls_res(v(r, "res")) or INDET
+        if dr and dres and (dr > dres or (dres - dr).days > 60):
+            dr = dres
         if res == EN_COURS:
             dres = None
         elif not dres:
@@ -399,14 +419,44 @@ def lignes_liste(rows: List[List]) -> Tuple[List[Rec], dict]:
             continue
         p, z, a = pyr.canonical(str(v(r, "province") or "").strip(), str(v(r, "zs") or "").strip(),
                                 str(v(r, "aire") or "").strip())
-        site = str(v(r, "site") or "").strip()
+        zr = str(v(r, "zs") or "").strip()
+        if zr and z not in pyr.zones(p) and pyr.province_of(zr):     # ZS d'une autre province (Mandima : Ituri)
+            p, z, a = pyr.canonical(pyr.province_of(zr), zr, str(v(r, "aire") or "").strip())
+        if p and p not in pyr.provinces():          # hors RDC (Kampala…) : province non précisée
+            p, z, a = "", "", ""
+        p, z, a = (x.title() if x.isupper() and len(x) > 3 else x for x in (p, z, a))   # « MANDIMA » non rapproché
+        site = str(v(r, "site") or "").strip() or labo
         if not p and site:
             p, z = rattacher_site("", site)
+        structure = " ".join(str(v(r, "structure") or "").split())[:80]
         recs.append(Rec(dr.isoformat(), dres.isoformat() if dres else "", p, z, a, site,
                         _cls_cat(v(r, "cat")) or ND, _cls_statut(v(r, "statut")) or ND, _cls_typ(v(r, "typ")) or ND,
-                        res, 1, "liste"))
+                        res, 1, "liste", structure))
     noms = {k: entetes[j] for k, j in col.items()}
     return recs, {"colonnes": noms, "sans_date": sans_date}
+
+
+def labo_du_nom(nom: str) -> str:
+    """Laboratoire reconnu dans le nom du fichier (« Beni_MVE17_… » → Beni), d'après la liste des sites."""
+    t = " " + norm(Path(nom).stem) + " "
+    connus = {norm(k): k for k in _noms_sites()}
+    trouves = [k for k in connus if k and f" {k} " in t]
+    return connus[max(trouves, key=len)] if trouves else ""
+
+
+def noms_sites() -> List[str]:
+    return _noms_sites()
+
+
+def _noms_sites() -> List[str]:
+    out = []
+    try:
+        for row in csv.DictReader(io.StringIO(SITES_CSV.read_text("utf-8")), delimiter=";"):
+            if (row.get("site") or "").strip():
+                out.append(row["site"].strip())
+    except OSError:
+        pass
+    return out
 
 
 # --------------------------------------------------------------------------- lecture d'un fichier téléversé
@@ -441,7 +491,7 @@ def _est_agregat(rows: List[List]) -> bool:
     return ("RECUS" in t or "RECU" in t) and "TESTES" in t and "POSITIF" in t
 
 
-def lire_fichier(nom: str, data: bytes, jour: Optional[date] = None) -> dict:
+def lire_fichier(nom: str, data: bytes, jour: Optional[date] = None, labo: str = "") -> dict:
     """Reconnaît et lit un fichier. Retour : {sorte: 'agregat'|'liste', recs, jour, info} ; ValueError si illisible."""
     ext = Path(nom).suffix.lower()
     if ext == ".pdf":
@@ -474,10 +524,11 @@ def lire_fichier(nom: str, data: bytes, jour: Optional[date] = None) -> dict:
             info["total_general"] = i_["total_general"] if i_["total_general"] is not None else info["total_general"]
         return {"sorte": "agregat", "recs": recs, "jour": j, "info": info}
     meilleur = None
+    labo = (labo or labo_du_nom(nom)).strip()
     for t, rows in feuilles:
-        recs, info = lignes_liste(rows)
+        recs, info = lignes_liste(rows, labo)
         if recs and (not meilleur or len(recs) > len(meilleur["recs"])):
-            meilleur = {"sorte": "liste", "recs": recs, "jour": None, "info": info, "feuille": t}
+            meilleur = {"sorte": "liste", "recs": recs, "jour": None, "info": info, "feuille": t, "labo": labo}
     if not meilleur:
         raise ValueError("Fichier non reconnu : ni tableau « Echantillons testés » ni liste linéaire "
                          "(colonnes attendues : date de réception, résultat, province, zone de santé…).")
@@ -505,14 +556,27 @@ def _lire(path: Path, defaut):
         return defaut
 
 
+def _listes(d: Path) -> Dict[str, list]:
+    """Listes linéaires par laboratoire ({labo: [rec…]}) ; reprend l'ancien fichier unique liste.json."""
+    listes = _lire(d / "listes.json", None)
+    if listes is None:
+        ancienne = _lire(d / "liste.json", [])
+        listes = {"": ancienne} if ancienne else {}
+    return listes
+
+
 def enregistrer(lu: dict, nom_fichier: str, auteur: str) -> dict:
     """Garde le résultat de la lecture (jamais le fichier) et note le dépôt dans le journal."""
     d = dossier()
     with _lock:
         if lu["sorte"] == "liste":
-            _ecrire(d / "liste.json", [asdict(r) for r in lu["recs"]])
+            listes = _listes(d)
+            labo = lu.get("labo", "")
+            listes[labo] = [asdict(r) for r in lu["recs"]]
+            _ecrire(d / "listes.json", listes)
             jours = sorted({r.recu for r in lu["recs"]})
-            resume = {"lignes": len(lu["recs"]), "du": jours[0] if jours else "", "au": jours[-1] if jours else ""}
+            resume = {"lignes": len(lu["recs"]), "du": jours[0] if jours else "", "au": jours[-1] if jours else "",
+                      "labo": labo}
         else:
             agr = _lire(d / "agregats.json", {})
             agr[lu["jour"].isoformat()] = [asdict(r) for r in lu["recs"]]
@@ -541,17 +605,54 @@ def supprimer_jour(jour: str) -> bool:
     return False
 
 
-def tous() -> List[Rec]:
-    """Liste linéaire + tableaux agrégés des jours qu'elle ne couvre pas."""
+def supprimer_liste(labo: str) -> bool:
     d = dossier()
-    liste = [Rec(**x) for x in _lire(d / "liste.json", [])]
-    jours_liste = {r.recu for r in liste}
-    du, au = (min(jours_liste), max(jours_liste)) if jours_liste else ("", "")
-    out = list(liste)
+    with _lock:
+        listes = _listes(d)
+        if labo in listes:
+            del listes[labo]
+            _ecrire(d / "listes.json", listes)
+            return True
+    return False
+
+
+def listes_resume() -> List[Tuple[str, int, str, str]]:
+    """(laboratoire, échantillons, du, au) de chaque liste linéaire en base."""
+    out = []
+    for lab, recs in _listes(dossier()).items():
+        jours = sorted(x.get("recu", "") for x in recs if x.get("recu"))
+        out.append((lab, len(recs), jours[0] if jours else "", jours[-1] if jours else ""))
+    return sorted(out)
+
+
+_cache: dict = {}
+
+
+def tous() -> List[Rec]:
+    """Listes linéaires + tableaux agrégés. Une liste remplace, pour les jours qu'elle couvre, les lignes du tableau
+    agrégé de son laboratoire (toutes les lignes si son laboratoire n'est pas connu)."""
+    d = dossier()
+    sig = tuple((f, (d / f).stat().st_mtime_ns if (d / f).exists() else 0)
+                for f in ("listes.json", "liste.json", "agregats.json"))
+    with _lock:
+        if _cache.get("sig") == (str(d), sig):
+            return _cache["recs"]
+    out: List[Rec] = []
+    couverture = []
+    for lab, recs in _listes(d).items():
+        rr = [Rec(**x) for x in recs]
+        out += rr
+        jours = [r.recu for r in rr if r.recu]
+        if jours:
+            couverture.append((norm(lab), min(jours), max(jours)))
     for j, recs in sorted(_lire(d / "agregats.json", {}).items()):
-        if du and du <= j <= au:
-            continue
-        out += [Rec(**x) for x in recs]
+        for x in recs:
+            r = Rec(**x)
+            if any(du <= j <= au and (not lab or norm(r.site) == lab) for lab, du, au in couverture):
+                continue
+            out.append(r)
+    with _lock:
+        _cache.update(sig=(str(d), sig), recs=out)
     return out
 
 
@@ -588,39 +689,58 @@ def filtrer(recs: List[Rec], province: str = "", zs: str = "") -> List[Rec]:
     return out
 
 
+def groupe(r: Rec) -> str:
+    """nouv / repr (vivants) / swab (décès) / nd. Sans statut : le swab est compté avec les décès."""
+    if r.statut == DECES or (r.statut == ND and r.typ == SWAB):
+        return "swab"
+    if r.cat == REPREL:
+        return "repr"
+    if r.cat == NOUVEAU:
+        return "nouv"
+    return "nd"
+
+
 @dataclass
 class Bloc:
-    """Un indicateur sur la période : total, matrice catégorie × type, décès, par jour, par province."""
+    """Un indicateur sur la période : total, par groupe (nouveaux, reprélèvements, swab), résultats par groupe,
+    par jour, par province et par zone de santé (comptes par groupe)."""
     ind: str
     total: int = 0
-    matrice: Dict[str, Dict[str, int]] = field(default_factory=dict)     # cat → typ → n
-    deces: int = 0
-    par_jour: Dict[str, Dict[str, int]] = field(default_factory=dict)    # jour → cat → n
-    par_province: Dict[str, Dict[str, int]] = field(default_factory=dict)  # province → cat → n
+    groupes: Dict[str, int] = field(default_factory=dict)                    # groupe → n
+    resultats: Dict[str, Dict[str, int]] = field(default_factory=dict)       # groupe → résultat → n
+    par_jour: Dict[str, Dict[str, int]] = field(default_factory=dict)        # jour → groupe → n
+    par_province: Dict[str, Dict[str, int]] = field(default_factory=dict)    # province → groupe → n
+    par_zs: Dict[Tuple[str, str], Dict[str, int]] = field(default_factory=dict)  # (province, ZS) → groupe → n
 
-    def cats(self) -> List[str]:
-        return [c for c in (NOUVEAU, REPREL, ND) if any(self.matrice.get(c, {}).values())]
+    def g(self, k: str) -> int:
+        if k == "viv":
+            return sum(self.groupes.get(x, 0) for x in VIVANTS)
+        return self.groupes.get(k, 0)
 
-    def typs(self) -> List[str]:
-        return [t for t in (SANG, SWAB, AUTRE, ND) if any(self.matrice.get(c, {}).get(t, 0) for c in self.matrice)]
+    def res(self, k: str, res: str) -> int:
+        ks = VIVANTS if k == "viv" else ((k,) if k != "tot" else tuple(self.resultats))
+        return sum(self.resultats.get(x, {}).get(res, 0) for x in ks)
 
 
 def bloc(recs: List[Rec], ind: str, du: date, au: date) -> Bloc:
     b = Bloc(ind)
     for r in recs:
-        if not dans(r, ind, du, au):
+        if not r.n or not dans(r, ind, du, au):
             continue
+        k = groupe(r)
         b.total += r.n
-        b.matrice.setdefault(r.cat, {}).setdefault(r.typ, 0)
-        b.matrice[r.cat][r.typ] += r.n
-        if r.statut == DECES:
-            b.deces += r.n
+        b.groupes[k] = b.groupes.get(k, 0) + r.n
+        rr = b.resultats.setdefault(k, {})
+        rr[r.res] = rr.get(r.res, 0) + r.n
         j = r.recu if ind in ("recus", "encours") else (r.resultat_le or r.recu)
-        b.par_jour.setdefault(j, {}).setdefault(r.cat, 0)
-        b.par_jour[j][r.cat] += r.n
+        b.par_jour.setdefault(j, {}).setdefault(k, 0)
+        b.par_jour[j][k] += r.n
         p = r.province or "?"
-        b.par_province.setdefault(p, {}).setdefault(r.cat, 0)
-        b.par_province[p][r.cat] += r.n
+        b.par_province.setdefault(p, {}).setdefault(k, 0)
+        b.par_province[p][k] += r.n
+        z = (p, r.zs or "?")
+        b.par_zs.setdefault(z, {}).setdefault(k, 0)
+        b.par_zs[z][k] += r.n
     return b
 
 
@@ -635,26 +755,26 @@ class LigneTableau:
     recus: int = 0
     testes: int = 0
     encours: int = 0
-    g: Dict[str, List[int]] = field(default_factory=lambda: {"nouv": [0, 0], "repr": [0, 0], "dcd": [0, 0]})  # [nég, pos]
+    nc: int = 0                     # analysés non concluants (indéterminé, mauvais prélèvement…)
+    g: Dict[str, List[int]] = field(default_factory=lambda: {"nouv": [0, 0], "repr": [0, 0], "swab": [0, 0]})  # [nég, pos]
+
+    def viv(self) -> List[int]:
+        return [self.g["nouv"][0] + self.g["repr"][0], self.g["nouv"][1] + self.g["repr"][1]]
 
 
-def _groupe(r: Rec) -> Optional[str]:
-    if r.statut == DECES:
-        return "dcd"
-    if r.cat == REPREL:
-        return "repr"
-    if r.cat == NOUVEAU:
-        return "nouv"
-    return None
-
-
-def tableau(recs: List[Rec], du: date, au: date) -> Tuple[List[LigneTableau], LigneTableau, str]:
-    """Tableau au format du MSP : une ligne par site (ou par zone de santé si la liste n'a pas de site)."""
-    avec_site = any(r.site for r in recs)
+def tableau(recs: List[Rec], du: date, au: date, par: str = "") -> Tuple[List[LigneTableau], LigneTableau, str]:
+    """Tableau au format du MSP : une ligne par site de laboratoire (province du site), ou par zone de santé
+    (province du patient) si par == "zs" ou si les données n'ont pas de site."""
+    sorte = par or ("site" if any(r.site for r in recs) else "zs")
+    connus = sites() if sorte == "site" else {}
     lignes: Dict[Tuple[str, str], LigneTableau] = {}
 
     def L(r: Rec) -> LigneTableau:
-        k = (r.province or "?", (r.site if avec_site else r.zs) or "?")
+        if sorte == "site":
+            p = (connus.get(norm(r.site)) or ("", ""))[0] or r.province
+            k = (p or "?", r.site or "?")
+        else:
+            k = (r.province or "?", r.zs or "?")
         if k not in lignes:
             lignes[k] = LigneTableau(*k)
         return lignes[k]
@@ -666,21 +786,137 @@ def tableau(recs: List[Rec], du: date, au: date) -> Tuple[List[LigneTableau], Li
         if dans(r, "analyses", du, au):
             x = L(r)
             x.testes += r.n
-            g = _groupe(r)
-            if g and r.res in (NEGATIF, POSITIF):
-                x.g[g][1 if r.res == POSITIF else 0] += r.n
+            k = groupe(r)
+            if k in x.g and r.res in (NEGATIF, POSITIF):
+                x.g[k][1 if r.res == POSITIF else 0] += r.n
+            elif r.res == INDET:
+                x.nc += r.n
     tot = LigneTableau("", "TOTAL GÉNÉRAL")
     for x in lignes.values():
         tot.recus += x.recus
         tot.testes += x.testes
         tot.encours += x.encours
+        tot.nc += x.nc
         for k in tot.g:
             tot.g[k][0] += x.g[k][0]
             tot.g[k][1] += x.g[k][1]
     ordre = _ordre_sites()
-    rows = sorted(lignes.values(), key=lambda x: (ordre.get(norm(x.province), (99,))[0], x.province,
-                                                  ordre.get(norm(x.site), (99, 999))[1], x.site))
-    return rows, tot, ("site" if avec_site else "zs")
+    if sorte == "site":
+        rows = sorted(lignes.values(), key=lambda x: (ordre.get(norm(x.province), (99,))[0], x.province,
+                                                      ordre.get(norm(x.site), (99, 999))[1], x.site))
+    else:
+        rows = sorted(lignes.values(), key=lambda x: (ordre.get(norm(x.province), (99,))[0], x.province == "?", x.province,
+                                                      x.site == "?", -x.recus, x.site))
+    return rows, tot, sorte
+
+
+# --------------------------------------------------------------------------- tendances journalières
+@dataclass
+class Serie:
+    """Comptes par jour (jours continus de du à au)."""
+    jours: List[date]
+    recus: Dict[str, Dict[str, int]]        # jour → groupe → n reçus
+    testes: Dict[str, int]
+    encours: Dict[str, int]
+    pos: Dict[str, Dict[str, int]]          # jour → groupe → positifs
+    ana: Dict[str, Dict[str, int]]          # jour → groupe → négatifs + positifs
+
+
+def serie(recs: List[Rec], du: date, au: date) -> Serie:
+    s = Serie([du + timedelta(days=i) for i in range((au - du).days + 1)], {}, {}, {}, {}, {})
+    for r in recs:
+        if not r.n:
+            continue
+        k = groupe(r)
+        if dans(r, "recus", du, au):
+            s.recus.setdefault(r.recu, {}).setdefault(k, 0)
+            s.recus[r.recu][k] += r.n
+        if dans(r, "encours", du, au):
+            s.encours[r.recu] = s.encours.get(r.recu, 0) + r.n
+        if dans(r, "analyses", du, au):
+            j = r.resultat_le or r.recu
+            s.testes[j] = s.testes.get(j, 0) + r.n
+            if r.res in (NEGATIF, POSITIF):
+                s.ana.setdefault(j, {}).setdefault(k, 0)
+                s.ana[j][k] += r.n
+                if r.res == POSITIF:
+                    s.pos.setdefault(j, {}).setdefault(k, 0)
+                    s.pos[j][k] += r.n
+    return s
+
+
+def moyenne_mobile(jours: List[date], val: Callable[[str], float], n: int = 7) -> List[Optional[float]]:
+    """Moyenne sur n jours (centrée à droite : jour et n-1 précédents) ; None avant n jours."""
+    v = [val(j.isoformat()) for j in jours]
+    return [None if i + 1 < n else sum(v[i + 1 - n:i + 1]) / n for i in range(len(v))]
+
+
+def positivite_mobile(jours: List[date], pos: Callable[[str], int], ana: Callable[[str], int], n: int = 7,
+                      mini: int = 5) -> List[Optional[float]]:
+    """Positivité (%) sur n jours glissants ; None si moins de `mini` échantillons analysés dans la fenêtre."""
+    P = [pos(j.isoformat()) for j in jours]
+    A = [ana(j.isoformat()) for j in jours]
+    out = []
+    for i in range(len(jours)):
+        a, b = max(0, i + 1 - n), i + 1
+        sa = sum(A[a:b])
+        out.append(100.0 * sum(P[a:b]) / sa if sa >= mini else None)
+    return out
+
+
+# --------------------------------------------------------------------------- reprélèvements : CTE ou hors CTE
+def mots_cte() -> List[str]:
+    """Mots qui désignent un CTE dans la structure de prélèvement (config/labo_cte.txt, un par ligne)."""
+    try:
+        lignes = CTE_TXT.read_text("utf-8").splitlines()
+    except OSError:
+        lignes = ["CTE", "CT", "CENTRE DE TRAITEMENT"]
+    return [norm(x) for x in lignes if x.strip() and not x.lstrip().startswith("#")]
+
+
+def classe_cte(structure: str, mots: Optional[List[str]] = None) -> str:
+    """CTE / Hors CTE / ND (structure non renseignée)."""
+    t = norm(structure)
+    if not t:
+        return ND
+    t = f" {t} "
+    return CTE if any(f" {m} " in t for m in (mots if mots is not None else mots_cte()) if m) else HORS_CTE
+
+
+@dataclass
+class BilanCTE:
+    total: int = 0
+    classes: Dict[str, int] = field(default_factory=dict)                     # CTE / Hors CTE / ND → reçus
+    res: Dict[str, Dict[str, int]] = field(default_factory=dict)               # classe → résultat → n
+    par_jour: Dict[str, Dict[str, int]] = field(default_factory=dict)          # jour → classe → n
+    par_zs: Dict[Tuple[str, str], Dict[str, int]] = field(default_factory=dict)
+    structures: Dict[Tuple[str, str], int] = field(default_factory=dict)       # (structure, classe) → n
+    avec_structure: bool = False
+
+
+def bilan_cte(recs: List[Rec], du: date, au: date) -> BilanCTE:
+    """Reprélèvements chez les vivants reçus sur la période, selon la structure de prélèvement."""
+    b = BilanCTE()
+    mots = mots_cte()
+    for r in recs:
+        if not r.n or groupe(r) != "repr" or not dans(r, "recus", du, au):
+            continue
+        if r.source == "liste" and r.structure:
+            b.avec_structure = True
+        c = classe_cte(r.structure, mots) if r.source == "liste" else ND
+        b.total += r.n
+        b.classes[c] = b.classes.get(c, 0) + r.n
+        b.res.setdefault(c, {}).setdefault(r.res, 0)
+        b.res[c][r.res] += r.n
+        b.par_jour.setdefault(r.recu, {}).setdefault(c, 0)
+        b.par_jour[r.recu][c] += r.n
+        z = (r.province or "?", r.zs or "?")
+        b.par_zs.setdefault(z, {}).setdefault(c, 0)
+        b.par_zs[z][c] += r.n
+        if r.structure:
+            k = (" ".join(norm(r.structure).split()), c)
+            b.structures[k] = b.structures.get(k, 0) + r.n
+    return b
 
 
 def _ordre_sites() -> Dict[str, Tuple[int, int]]:

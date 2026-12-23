@@ -5,14 +5,14 @@
 <div class="lab-tete">
   <div>
     <h1>{{ icone('droplet', 22) }} {{ t("Laboratoire") }}</h1>
-    <p class="hint">{{ t("Échantillons MVE reçus, analysés, positifs et en cours : nouveau prélèvement et reprélèvement, sang et swab, par province, zone de santé et aire de santé.") }}
+    <p class="hint">{{ t("Échantillons MVE reçus, testés, positifs et en cours : vivants (nouveaux prélèvements, reprélèvements) et swab, par province, zone de santé et aire de santé, avec les tendances journalières et les reprélèvements en CTE ou hors CTE.") }}
       {{ t("Réservé aux super-administrateurs.") }}</p>
   </div>
   {% if tot %}
   <div class="lab-chiffres">
     <div><b>{{ tot.recus }}</b><span>{{ t("reçus") }}</span></div>
     <div><b>{{ tot.testes }}</b><span>{{ t("analysés") }}</span></div>
-    <div class="pos"><b>{{ tot.g.nouv[1] + tot.g.repr[1] + tot.g.dcd[1] }}</b><span>{{ t("positifs") }}</span></div>
+    <div class="pos"><b>{{ tot.g.nouv[1] + tot.g.repr[1] + tot.g.swab[1] }}</b><span>{{ t("positifs") }}</span></div>
     <div><b>{{ tot.encours }}</b><span>{{ t("en cours") }}</span></div>
   </div>
   {% endif %}
@@ -25,11 +25,14 @@
     <input type="hidden" name="csrf" value="{{ csrf }}">
     <label>{{ t("Fichier(s)") }}<input type="file" name="fichiers" accept=".pdf,.xlsx,.xlsm,.csv,.txt" multiple required></label>
     <label>{{ t("Date (si absente du fichier)") }}<input type="date" name="jour"></label>
+    <label>{{ t("Laboratoire (liste linéaire)") }}<select name="labo"><option value="">{{ t("Reconnu dans le nom du fichier") }}</option>
+      {% for s_ in sites_labo %}<option>{{ s_ }}</option>{% endfor %}</select></label>
     <button class="btn primary">{{ icone('upload', 15) }} {{ t("Téléverser et analyser") }}</button>
   </form>
   <ul class="hint lab-aide">
     <li>{{ t("Tableau « Échantillons testés le … » du MSP : PDF, Excel ou CSV, un fichier par jour. Le même jour téléversé à nouveau remplace le précédent.") }}</li>
-    <li>{{ t("Liste linéaire du laboratoire (Excel ou CSV), une ligne par échantillon : date de réception, date du résultat, province, zone de santé, aire de santé, site, type (sang, swab), nouveau prélèvement ou reprélèvement, vivant ou décès, résultat. Elle remplace la précédente et prime sur les tableaux des jours qu'elle couvre.") }}</li>
+    <li>{{ t("Liste linéaire d'un laboratoire (Excel ou CSV), une ligne par échantillon : date de prélèvement ou de réception, date d'analyse, province, zone de santé, aire de santé, provenance (structure de prélèvement), type d'échantillon, nouveau prélèvement ou reprélèvement, statut vivant ou décédé, résultat. Elle remplace la liste précédente du même laboratoire et, sur les jours qu'elle couvre, la ligne de ce laboratoire dans les tableaux du MSP.") }}</li>
+    <li>{{ t("Vivants = nouveaux prélèvements et reprélèvements ; swab = échantillons des décès. Résultats « reprélèvement demandé », « mauvais prélèvement », « échantillon insuffisant » ou « indéterminé » : non concluants, hors positivité.") }}</li>
     <li>{{ t("Les noms, téléphones et adresses ne sont ni lus ni gardés ; le fichier n'est pas conservé.") }}</li>
   </ul>
   {% if journal %}
@@ -37,6 +40,15 @@
     <thead><tr><th>{{ t("Quand") }}</th><th>{{ t("Par") }}</th><th>{{ t("Fichier") }}</th><th>{{ t("Contenu") }}</th></tr></thead>
     <tbody>{% for j in journal %}<tr><td>{{ j.quand }}</td><td>{{ j.qui }}</td><td>{{ j.fichier }}</td>
       <td>{% if j.sorte == "liste" %}{{ tf("liste linéaire : {n} échantillons, du {a} au {b}", n=j.lignes, a=j.du, b=j.au) }}{% else %}{{ tf("tableau du {d} : {k} sites, {n} échantillons", d=j.jour, k=j.sites, n=j.echantillons) }}{% endif %}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% endif %}
+  {% if listes %}
+  <table class="lab-journal">
+    <thead><tr><th>{{ t("Liste linéaire") }}</th><th>{{ t("Échantillons") }}</th><th>{{ t("Période") }}</th><th></th></tr></thead>
+    <tbody>{% for lab, n_, a_, b_ in listes %}<tr><td>{{ lab or t("Laboratoire non précisé") }}</td><td>{{ n_ }}</td><td>{{ a_ }} → {{ b_ }}</td>
+      <td><form method="post" action="{{ url_for('laboratoire_supprimer') }}" onsubmit="return confirm('{{ t('Supprimer cette liste linéaire ?') }}')">
+        <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="liste" value="{{ lab }}">
+        <button class="btn small">{{ t("Supprimer") }}</button></form></td></tr>{% endfor %}</tbody>
   </table>
   {% endif %}
   {% if jours_agregats %}
@@ -53,17 +65,19 @@
   <input type="hidden" name="vue" value="{{ vue }}">{% if ind %}<input type="hidden" name="ind" value="{{ ind }}">{% endif %}
   <div class="lab-periodes">
     {% for k, lib in [("jour", "Dernier jour"), ("7", "7 derniers jours"), ("30", "30 derniers jours"), ("tout", "Tout")] %}
-    <a class="lab-pill{{ ' on' if periode == k and not request.args.get('du') }}" href="{{ url_for('laboratoire', vue=vue, ind=ind or None, province=prov or None, periode=k) }}">{{ t(lib) }}</a>{% endfor %}
+    <a class="lab-pill{{ ' on' if periode == k and not request.args.get('du') }}" href="{{ url_for('laboratoire', vue=vue, ind=ind or None, province=prov or None, zone=zone or None, periode=k) }}">{{ t(lib) }}</a>{% endfor %}
   </div>
   <label>{{ t("Du") }} <input type="date" name="du" value="{{ du }}" min="{{ d0 }}" max="{{ d1 }}"></label>
   <label>{{ t("au") }} <input type="date" name="au" value="{{ au }}" min="{{ d0 }}" max="{{ d1 }}"></label>
-  <select name="province" class="lab-prov"><option value="">{{ t("Toutes les provinces") }}</option>
+  <select name="province" class="lab-prov" onchange="var z = this.form.zone; if (z) z.value = '';"><option value="">{{ t("Toutes les provinces") }}</option>
     {% for p in provinces %}<option{% if p == prov %} selected{% endif %}>{{ p }}</option>{% endfor %}</select>
+  {% if prov %}<select name="zone" class="lab-prov"><option value="">{{ t("Toutes les zones de santé") }}</option>
+    {% for z in zones %}<option{% if z == zone %} selected{% endif %}>{{ z }}</option>{% endfor %}</select>{% endif %}
   <button class="btn primary">{{ t("Appliquer") }}</button>
 </form>
 
 <nav class="onglets lab-onglets">
-  {% for k, lib in [("tableau", "Tableau du jour"), ("ensemble", "Vue d'ensemble"), ("recus", "1. Reçus"), ("analyses", "2. Analysés"), ("positifs", "3. Positifs"), ("encours", "4. En cours"), ("cartes", "5. Cartes")] %}
+  {% for k, lib in [("tableau", "Tableau du jour"), ("ensemble", "Vue d'ensemble"), ("lieux", "Province et ZS"), ("tendances", "Tendances"), ("recus", "1. Reçus"), ("analyses", "2. Analysés"), ("positifs", "3. Positifs"), ("encours", "4. En cours"), ("cte", "Reprélèvements CTE"), ("cartes", "5. Cartes")] %}
   <a class="onglet{{ ' on' if vue == k }}" href="{{ url_for('laboratoire', **dict(q, vue=k, ind=None, niveau=None, pc=None, zs=None)) }}">{{ t(lib) }}</a>{% endfor %}
 </nav>
 
