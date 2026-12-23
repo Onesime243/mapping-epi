@@ -20,6 +20,14 @@ ROOT = Path(__file__).resolve().parent.parent
 _DISEASES: Optional[dict] = None
 
 
+
+EXPO_LIB = {k: q for k, q, *_ in theme.EXPOSITIONS}
+
+
+def expositions_sans_reponse(case: Case) -> list:
+    """Questions d'exposition encore sans réponse (Oui / Non / Inconnu). Non bloquant : alerte et complétude."""
+    return [x for x in case.expositions if not x.reponse]
+
 def diseases() -> dict:
     global _DISEASES
     if _DISEASES is None:
@@ -534,6 +542,21 @@ def check_consistency(case: Case) -> List[Issue]:
     if case.contact_connu in theme.CONTACT_AVEC_SOURCE and not case.date_contact_source:
         out.append(Issue("alerte", tr("Contact connu : renseigner la date du dernier contact avec le cas source "
                                       "(l'exposition n'est pas estimée pour un contact connu).")))
+    if case.contact_connu in theme.CONTACT_AVEC_SOURCE and not case.lien_source:
+        out.append(Issue("alerte", tr("Contact connu : préciser le type de lien avec le cas source "
+                                      "(ménage, nosocomial, funérailles…).")))
+    vides = expositions_sans_reponse(case)
+    if vides:
+        out.append(Issue("alerte", trf("Expositions (21 jours avant les symptômes) : {n} question(s) sans réponse "
+                                       "(Oui, Non ou Inconnu).", n=len(vides))))
+    for x in case.expositions:
+        if x.reponse != "Oui":
+            continue
+        lab = tr(EXPO_LIB.get(x.cle, x.cle))
+        if not x.date_debut:
+            out.append(Issue("info", trf("Exposition « {e} » : préciser la date.", e=lab)))
+        elif j0 and x.date_debut > j0:
+            out.append(Issue("alerte", trf("Exposition « {e} » : la date est postérieure au début des symptômes.", e=lab)))
     if case.date_notification and j0 and case.date_notification < j0:
         out.append(Issue("erreur", tr("La notification précède le début des symptômes.")))
     if case.date_notification and case.date_confirmation and case.date_confirmation < case.date_notification:
@@ -911,7 +934,12 @@ def completeness(case: Case) -> Tuple[int, List[str]]:
     sans = personnes_manquantes(case)
     if sans:
         missing.append(trf("Personnes présentes : {n} étape(s) à compléter", n=len(sans)))
-    total = len(CRITICAL_FIELDS) + 10
+    if case.contact_connu in theme.CONTACT_AVEC_SOURCE and not case.lien_source:
+        missing.append(tr("Type de lien avec le cas source"))
+    vides = expositions_sans_reponse(case)
+    if vides:
+        missing.append(trf("Expositions : {n} question(s) sans réponse", n=len(vides)))
+    total = len(CRITICAL_FIELDS) + 12
     score = max(0, round(100 * (total - len(missing)) / total))
     return score, missing
 

@@ -712,6 +712,7 @@ def create_app(store: storage.Store | None = None) -> Flask:
         zs = IND.zones(cases_, ref)
         al = [a for a in IND.alertes_foyers(cases_) if (ref - a.quand).days <= 60 and a.quand <= ref]
         return render_template("zones.html", zones=zs, alertes=al, stats=IND.delais(cases_), ref=ref, prov=prov,
+                               expo=IND.expositions(cases_),
                                provinces=provinces, ncas=len(cases_), cats=IND.config()["categories"],
                                seuil=IND.config().get("jours_foyer", 21))
 
@@ -1824,6 +1825,11 @@ def create_app(store: storage.Store | None = None) -> Flask:
         finally:
             tmp.unlink(missing_ok=True)
         new.id, new.entrainement = c.id, c.entrainement
+        # ancien fichier sans la section Expositions ou sans le type de lien : les réponses déjà saisies restent
+        if not any(x.reponse for x in new.expositions) and any(x.reponse for x in c.expositions):
+            new.expositions = c.expositions
+        if not new.lien_source and c.lien_source:
+            new.lien_source, new.lien_source_precision = c.lien_source, c.lien_source_precision
         pyr = pyramide.get()
         new.province, new.zs, new.aire_sante = pyr.canonical(new.province, new.zs, new.aire_sante)
         dbl = _doublon_bloquant(new)
@@ -1878,7 +1884,9 @@ def create_app(store: storage.Store | None = None) -> Flask:
                      "hemorrhagic": sorted(theme.HEMORRHAGIC), "phase_dds": theme.PHASE_DDS_CHOICES,
                      "oui_non": theme.OUI_NON, "besoin": theme.BESOIN_CHOICES, "psy": theme.PSY_CHOICES,
                      "besoins_csse": [[k, tr(l)] for k, l in theme.BESOINS_CSSE],
-                     "besoins_psy": [[k, tr(l)] for k, l in theme.BESOINS_PSY]},
+                     "besoins_psy": [[k, tr(l)] for k, l in theme.BESOINS_PSY],
+                     "lien_source": theme.LIEN_SOURCE_CHOICES, "expo_reponses": theme.EXPO_REPONSES,
+                     "expositions": [[k, q, lieu, aide] for k, q, lieu, aide in theme.EXPOSITIONS]},
             annee_min=theme.ANNEE_MIN, obligatoires=[{"key": k, "label": tr(l)} for k, l in OBL.champs()],
             defaults={"events": Event().model_dump(mode="json"), "actions": Action().model_dump(mode="json")})
 

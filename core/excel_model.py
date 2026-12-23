@@ -87,6 +87,9 @@ CASE_SECTIONS = [
         ("id_cas_source", "ID du cas source", "Obligatoire si contact connu : ID du cas dont il est le contact", False, "text"),
         ("date_contact_source", "Date du dernier contact avec le cas source", "Contact connu : JJ/MM/AAAA. Remplace "
          "l'estimation de l'exposition", False, "date"),
+        ("lien_source", "Type de lien avec le cas source", "Contact connu : ménage, soins à domicile, nosocomial, "
+         "funérailles…", False, "lien_source"),
+        ("lien_source_precision", "Précision sur le lien avec le cas source", "Courte, sans nom de personne", False, "text"),
         ("symptomes", "Symptômes (séparés par ;)", "ex. Fièvre; Céphalées; Méléna", False, "text"),
         ("symptomes_autres", "Autres symptômes", "", False, "text"),
         ("date_alerte", "Date de l'alerte", "JJ/MM/AAAA : alerte remontée (structure, communauté, RECO)", False, "date"),
@@ -193,8 +196,18 @@ TABLES = [
       ("preuve", "Preuve de réalisation", 26, "text", "Photo, fiche, rapport, référence"),
       ("valide_par", "Validé par", 18, "text", "Superviseur qui a vérifié")]),
 ]
+TABLES.append(
+    ("Expositions", "EXPOSITIONS (21 JOURS AVANT LES SYMPTÔMES)",
+     "Une ligne = une question : répondre Oui, Non ou Inconnu (« Inconnu » est une réponse). Lieu ou structure "
+     "seulement, jamais de nom de personne.",
+     [("question", "Question", 46, "text", "Ne pas modifier le texte de la question"),
+      ("reponse", "Réponse", 12, "expo_reponse", "Oui / Non / Inconnu"),
+      ("date_debut", "Du", 13, "date", "JJ/MM/AAAA"), ("date_fin", "Au", 13, "date", "JJ/MM/AAAA"),
+      ("lieu", "Lieu / structure", 26, "text", "Lieu, structure de santé ou destination"),
+      ("precision", "Précision", 38, "text", "Sans nom de personne"),
+      ("contact_corps", "Contact avec le corps", 12, "bool", "Funérailles : oui si contact avec le corps")]))
 LIST_ATTR = {"Chronologie": "events", "Lieux": "places", "Contacts": "contacts", "PCI": "ipc",
-             "Laboratoire": "labs", "Actions": "actions"}
+             "Laboratoire": "labs", "Actions": "actions", "Expositions": "expositions"}
 
 LISTS = {
     "maladie": theme.DISEASES, "statut": theme.CASE_STATUS, "sexe": theme.SEXES, "unite": ["ans", "mois"],
@@ -207,6 +220,7 @@ LISTS = {
     "phase_dds": theme.PHASE_DDS_CHOICES, "oui_non": theme.OUI_NON,
     "pilier": theme.PILIERS, "obstacle": theme.OBSTACLES,
     "besoin": theme.BESOIN_CHOICES, "psy": theme.PSY_CHOICES, "motif_vacc": theme.MOTIFS_NON_VACCINATION,
+    "lien_source": theme.LIEN_SOURCE_CHOICES, "expo_reponse": theme.EXPO_REPONSES,
 }
 
 
@@ -372,7 +386,7 @@ def build_workbook(case: Optional[Case] = None, preview_png: Optional[Path] = No
                 if kind == "int?" and v is None and sheet == "Contacts" and key == "nombre":
                     v = "?"
                 sh.cell(row=r, column=i, value=_cell_value(v, kind))
-        last = FIRST_DATA_ROW + max(len(items), MIN_ROWS) - 1
+        last = FIRST_DATA_ROW + max(len(items), 0 if sheet == "Expositions" else MIN_ROWS) - 1
         for i, (key, label, width, kind, tip) in enumerate(cols, start=1):
             L = get_column_letter(i)
             rng = f"{L}{FIRST_DATA_ROW}:{L}{last}"

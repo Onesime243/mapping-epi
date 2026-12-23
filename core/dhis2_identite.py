@@ -39,6 +39,11 @@ COLONNES = {
     "village": ("fqrtWpCo7za.fNbQXURODHU", ["RESIDENCE PERMANENTE VILLAGE QUARTIER"]),
     "date_admission": ("rMvKKqab4bW.KGsTJ4jV7Fb", ["PEC DATE D ADMISSION"]),
     "date_sortie": ("rMvKKqab4bW.Xy5J5MGpaZ7", ["PEC DATE DE SORTIE"]),
+    # S4 expositions : contact avec un malade (O / N / Inc) et 1er malade potentiel (cas Ebola ? et ID, jamais le nom).
+    # UID de l'API à renseigner (« étape.élément ») : vide = lu seulement dans les exports CSV / Excel.
+    "expo_malade": ("", ["S4 1 IL Y A T IL EU CONTACTS AVEC UN MALADE"]),
+    "ma1_ebola": ("", ["S4 MA 1 CAS EBOLA"]),
+    "ma1_id": ("", ["S4 MA 1 SI CAS EBOLA NUMERO D IDENTIFICATION"]),
 }
 EPID = ("otfO0yxrBj5", ["IDENTIFICATION DE L ALERTE"])
 HIERARCHIE = ["ORGANISATION UNIT NAME HIERARCHY", "HIERARCHIE"]
@@ -285,6 +290,18 @@ def convertir(r: dict) -> Dict[str, object]:
     inv = (r.get("investigateur") or "").strip()
     if inv:
         f["investigateur"] = inv[:120]
+    # S4 : le malade fréquenté est-il un cas Ebola (C confirmé, P probable) ? alors c'est le cas source (ID seul)
+    ma1 = norm(r.get("ma1_ebola"))
+    ma1_id = re.sub(r"\s+", "", str(r.get("ma1_id") or ""))
+    if ma1 in ("C", "P") and re.fullmatch(r"[A-Z0-9][A-Z0-9-]{5,39}", ma1_id.upper()):
+        f["id_cas_source"] = ma1_id.upper()
+    q = norm(r.get("expo_malade"))
+    if q in ("N", "NO", "NON"):
+        f["expo_malade"] = "Non"
+    elif q in ("INC", "UNKNOWN", "INCONNU"):
+        f["expo_malade"] = "Inconnu"
+    elif q in ("O", "OUI") and ma1 == "N":     # un malade non-Ebola : exposition hors cas source
+        f["expo_malade"] = "Oui"
     return f
 
 
@@ -299,12 +316,12 @@ def fiche(code: str) -> Optional[dict]:
 
 # ------------------------------------------------------------------------------------------------ lecture
 def dimensions() -> List[str]:
-    return [EPID[0]] + [uid for uid, _m in COLONNES.values()]
+    return [EPID[0]] + [uid for uid, _m in COLONNES.values() if uid]
 
 
 def lignes_api(rows: List[list], entetes: List[str], hierarchie: Dict[str, str]) -> Iterable[dict]:
     """Lignes de l'API analytics (en-têtes = UID) → dictionnaires à clés internes."""
-    par_uid = {uid: k for k, (uid, _m) in COLONNES.items()}
+    par_uid = {uid: k for k, (uid, _m) in COLONNES.items() if uid}
     par_uid[EPID[0]] = "epid"
     idx = [(i, "hierarchie" if h == "ou" else par_uid.get(h)) for i, h in enumerate(entetes)]
     for row in rows:

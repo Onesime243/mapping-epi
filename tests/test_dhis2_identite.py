@@ -19,7 +19,9 @@ ENTETES = ["Organisation unit name hierarchy", "Date de rapportage ", "MVE-N-Num
            "MVE - LAB - Date d'analyse", "MVE - Classification finale du cas ",
            "MVE - S1 -  Lieu de Résidence Permanente : Aire de Santé",
            "MVE - S1 -  Lieu de Résidence Permanente : Village/Quartier", "107 - MVE - S4 - MA-1 - Nom du malade potentiel",
-           "MVE - PEC - Date d’admission", "MVE - PEC - Date de sortie"]
+           "MVE - PEC - Date d’admission", "MVE - PEC - Date de sortie",
+           "106 - MVE - S4 - 1. Il y a-t-il eu contacts avec un malade Ebola, connu/suspect, ou simplement avec une personne malade?",
+           "127b - MVE - S4 - MA-1 - Cas Ebola ?", "127c - MVE - S4 - MA-1 - Si Cas Ebola, Numéro d'identification"]
 
 
 def _ligne(epid, zs="Rwampara", aire="Hoho", kw=None):
@@ -56,6 +58,11 @@ def test_colonnes_nominatives_jamais_lues():
         assert lues[h] is None                                   # nom, adresse, téléphone, malade potentiel
     assert lues[ENTETES[2]] == "epid" and lues[ENTETES[21]] == "date_admission"     # apostrophes typographiques
     assert set(DI.COLONNES) <= set(lues.values())
+    assert DI.cle_colonne("107 - MVE - S4 - MA-1 - Nom du malade potentiel") is None
+    # S4 : contact avec un malade non-Ebola → exposition ; malade Ebola confirmé → ID du cas source (jamais le nom)
+    assert DI.convertir({"expo_malade": "O", "ma1_ebola": "N"}) == {"expo_malade": "Oui"}
+    assert DI.convertir({"expo_malade": "O", "ma1_ebola": "C", "ma1_id": "rdc-nkv-ben-26-0001"}) == \
+        {"id_cas_source": "RDC-NKV-BEN-26-0001"}
     uids = " ".join(DI.dimensions())
     for uid in ("GK0zoBqrpAx", "Bti2G8YA1tX", "KqP9ZJ3wvrs", "J1l3uRoAzwB"):
         assert uid not in uids

@@ -13,7 +13,8 @@ from openpyxl import load_workbook
 from openpyxl.styles import Font, PatternFill
 
 from config import theme
-from core.models import Action, Case, ContactGroup, Event, IPCSite, LabSample, Place
+from core.models import (Action, Case, ContactGroup, Event, Exposition, IPCSite, LabSample, Place, expo_cle,
+                         expositions_normalisees)
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -325,6 +326,8 @@ _CASE_FIELDS = [
     ("suivi_post_partum", "Suivi post-partum"), ("soutien_nutritionnel", "Soutien nutritionnel"),
     ("continuite_sortie", "Continuité des soins après la sortie"), ("besoin_psychosocial", "Besoin psychosocial du cas"),
     ("soutien_famille", "Soutien à la famille"),
+    ("lien_source", "Type de lien avec le cas source"),
+    ("lien_source_precision", "Précision sur le lien avec le cas source"),
 ]
 # anciens libellés de la feuille « Cas » encore acceptés à l'import
 CASE_ALIAS = {"Issue": "issue"}
@@ -362,6 +365,9 @@ SHEETS = {
         ("texte", "Action"), ("priorite", "Priorité"), ("responsable", "Responsable"),
         ("echeance", "Échéance"), ("statut", "Statut"), ("pilier", "Pilier"), ("obstacle", "Blocage / obstacle"),
         ("preuve", "Preuve de réalisation"), ("valide_par", "Validé par")]),
+    "Expositions": (Exposition, [
+        ("question", "Question"), ("reponse", "Réponse"), ("date_debut", "Du"), ("date_fin", "Au"),
+        ("lieu", "Lieu / structure"), ("precision", "Précision"), ("contact_corps", "Contact avec le corps")]),
 }
 # colonnes qui font exister une ligne (les autres seules (risque, type, statut, oui/non) ne suffisent pas)
 ESSENTIEL = {
@@ -371,11 +377,12 @@ ESSENTIEL = {
     "PCI": ("site",),
     "Laboratoire": ("laboratoire", "prelevement", "envoi", "reception", "resultat_le", "resultat"),
     "Actions": ("texte",),
+    "Expositions": ("question",),
 }
 DEFAULTED = {"Chronologie": ("type", "risque"), "Lieux": ("type", "risque"), "Contacts": ("risque",), "PCI": ("statut",),
              "Actions": ("priorite", "statut")}
 _LIST_ATTR = {"Chronologie": "events", "Lieux": "places", "Contacts": "contacts", "PCI": "ipc",
-              "Laboratoire": "labs", "Actions": "actions"}
+              "Laboratoire": "labs", "Actions": "actions", "Expositions": "expositions"}
 _CHOICES = {
     ("Chronologie", "type"): theme.EVENT_TYPE_CHOICES, ("Chronologie", "risque"): theme.RISK_CHOICES,
     ("Lieux", "risque"): theme.RISK_CHOICES, ("Lieux", "type"): theme.PLACE_TYPES,
@@ -515,13 +522,19 @@ def import_excel(path: Path | str, base: Optional[Case] = None) -> Case:
                 continue
             kw = {}
             for key, i in idx.items():
+                if key not in model.model_fields:          # « Question » des expositions : devient la clé
+                    continue
                 try:
                     kw[key] = _from_cell(model, key, r[i] if i < len(r) else None)
                 except ValueError as exc:
                     errors.append(f"{sheet} ligne {n} : {exc}")
             kw = {k: v for k, v in kw.items() if v is not None or _field_type(model, k)[1]}
+            if sheet == "Expositions":
+                kw["cle"] = expo_cle(r[idx["question"]] if idx["question"] < len(r) else "")
+                if not kw["cle"]:
+                    continue
             items.append(model(**kw))
-        setattr(data, _LIST_ATTR[sheet], items)
+        setattr(data, _LIST_ATTR[sheet], expositions_normalisees(items) if sheet == "Expositions" else items)
     if errors:
         raise ExcelImportError(data, errors)
     return data

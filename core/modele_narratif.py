@@ -25,7 +25,7 @@ from typing import Dict, List, Optional, Tuple
 
 from config import theme
 from core.excel_model import CASE_SECTIONS, LISTS, TABLES
-from core.models import Case
+from core.models import Case, expo_cle, expositions_normalisees
 from core.storage import ALIAS, ESSENTIEL, _field_type, _from_cell, _to_cell
 
 MARQUEUR = "Modèle E-Mapping DRC"
@@ -35,8 +35,8 @@ N_COL = "N°"
 # chronologie : deux tableaux reliés par N° (17 colonnes ne tiennent pas lisiblement sur une page ou une diapositive)
 CHRONO_1 = ["date_debut", "date_fin", "heure", "heure_approx", "date_incertaine", "lieu", "lieu_arrivee", "type", "titre"]
 CHRONO_2 = ["description", "transport", "nb_trajets", "poe_poc", "personnes", "contact_corps", "liquides", "sans_pci", "securise", "risque"]
-LIGNES_VIDES = {"Chronologie": 12, "Lieux": 8, "Contacts": 10, "PCI": 6, "Laboratoire": 4, "Actions": 8}
-NUMEROS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"]
+LIGNES_VIDES = {"Chronologie": 12, "Lieux": 8, "Contacts": 10, "PCI": 6, "Laboratoire": 4, "Actions": 8, "Expositions": 8}
+NUMEROS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"]
 
 CONSIGNES = [
     ("Inconnu", "laisser la case VIDE (ou « ? » pour un nombre de contacts). Ne jamais écrire 0 quand on ne sait pas."),
@@ -98,7 +98,8 @@ class Bloc:
 def blocs(case: Optional[Case] = None) -> List[Bloc]:
     out: List[Bloc] = []
     for sheet, titre, consigne, cols in TABLES:
-        items = list(getattr(case, _attr(sheet))) if case else []
+        # les questions d'exposition sont toujours écrites (modèle vierge compris)
+        items = list(getattr(case or Case(), _attr(sheet))) if (case or sheet == "Expositions") else []
         if sheet == "Chronologie":
             for part, cles, sous in ((1, CHRONO_1, "quand et où"), (2, CHRONO_2, "expositions et risque")):
                 b = Bloc(sheet, f"CHRONOLOGIE DU PARCOURS ({part}/2) : {sous.upper()}",
@@ -116,7 +117,7 @@ def blocs(case: Optional[Case] = None) -> List[Bloc]:
 
 def _attr(sheet: str) -> str:
     return {"Chronologie": "events", "Lieux": "places", "Contacts": "contacts", "PCI": "ipc",
-            "Laboratoire": "labs", "Actions": "actions"}[sheet]
+            "Laboratoire": "labs", "Actions": "actions", "Expositions": "expositions"}[sheet]
 
 
 def _txt(v, sheet: str = "", key: str = "") -> str:
@@ -274,7 +275,8 @@ def generer_docx(path: Path | str, case: Optional[Case] = None) -> None:
             heading(f"{NUMEROS[num]}. {b.titre}")
             num += 1
         note(b.consigne, 8.5)
-        n_rows = max(len(b.lignes) + 2, LIGNES_VIDES[b.sheet]) if case else LIGNES_VIDES[b.sheet]
+        n_rows = (len(b.lignes) if b.sheet == "Expositions" else
+                  max(len(b.lignes) + 2, LIGNES_VIDES[b.sheet]) if case else LIGNES_VIDES[b.sheet])
         tb = d.add_table(rows=1 + n_rows, cols=len(b.entetes))
         tb.style = "Table Grid"
         tb.autofit = False
@@ -591,14 +593,20 @@ def lire_modele(path: Path | str) -> Optional[Lecture]:
             if not any(vals.get(k) for k in ESSENTIEL[sheet]):
                 continue
             kw = {}
+            if sheet == "Expositions":
+                kw["cle"] = expo_cle(vals.get("question"))
+                if not kw["cle"]:
+                    continue
             for key, v in vals.items():
+                if key not in model.model_fields:
+                    continue
                 try:
                     kw[key] = _from_cell(model, key, _choix(_KIND.get((sheet, key), ""), v) if v else None)
                 except ValueError as exc:
                     erreurs.append(f"{sheet} ligne {n} : {exc}")
             kw = {k: v for k, v in kw.items() if v is not None or _field_type(model, k)[1]}
             items.append(model(**kw))
-        setattr(c, _attr(sheet), items)
+        setattr(c, _attr(sheet), expositions_normalisees(items) if sheet == "Expositions" else items)
         counts[sheet] = len(items)
     return Lecture(c, n_champs, counts, erreurs)
 

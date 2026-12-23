@@ -234,12 +234,17 @@ def liste_cas_classeur(cases: List[Case], perimetre: str = ""):
 # ---------------------------------------------------------------------------
 # feuille « Modélisation » : une ligne par cas, variables pour l'analyse et la modélisation
 # ---------------------------------------------------------------------------
+from config import theme as _theme
+
 VARIABLES_MODELISATION = [
     ("id_cas", "N° EPID du cas"), ("province", "Province"), ("zone_sante", "Zone de santé"), ("aire_sante", "Aire de santé"),
     ("sexe", "Sexe"), ("age_ans", "Âge en années (mois convertis)"), ("profession", "Profession"),
     ("agent_sante", "Agent de santé / prestataire (PPL)"), ("vaccine", "Vacciné (Oui / Non / Inconnu)"),
     ("date_vaccination", "Date de vaccination"), ("contact_connu", "Statut de contact (connu, connu suivi, non contact)"),
     ("id_cas_source", "ID du cas source"), ("date_dernier_contact_source", "Dernier contact avec le cas source"),
+    ("lien_source", "Type de lien avec le cas source"),
+    *[(f"expo_{_k}", f"Exposition : {_q} (Oui / Non / Inconnu)") for _k, _q, *_r in _theme.EXPOSITIONS],
+    ("expositions_completes", "Section Expositions complète (8 réponses)"),
     ("exposition_debut", "Début de la fenêtre d'exposition"), ("exposition_fin", "Fin de la fenêtre d'exposition"),
     ("exposition_source", "Origine de la fenêtre (estimée, dernier contact, cas source)"),
     ("j0_rapporte", "Début des symptômes rapporté par l'équipe"), ("phase_premiers_signes", "Phase des premiers signes rapportés"),
@@ -319,7 +324,9 @@ def _ligne_modelisation(c: Case) -> list:
     dc = ph.deces if ph else c.date_deces
     return [
         c.code_cas, c.province, c.zs, c.aire_sante, tr(c.sexe), age, c.profession, tr(c.agent_sante), tr(c.vaccine),
-        c.date_vaccination, tr(c.contact_connu), c.id_cas_source, c.date_contact_source,
+        c.date_vaccination, tr(c.contact_connu), c.id_cas_source, c.date_contact_source, tr(c.lien_source),
+        *[tr(x.reponse) for x in c.expositions],
+        yn[bool(c.expositions) and all(x.reponse for x in c.expositions)],
         ph.exposition[0] if ph and ph.exposition else None, ph.exposition[1] if ph and ph.exposition else None,
         tr(ph.exposition_source) if ph else "",
         c.debut_symptomes, tr(c.phase_dds), ph.recul if ph else None, j0,

@@ -131,6 +131,8 @@ def _a_completer(case: Case, cards) -> List[str]:
         out.append(trf("{n} étapes sans personnes", n=n) if n > 1 else trf("{n} étape sans personnes", n=n))
     if case.contact_connu in theme.CONTACT_AVEC_SOURCE and not case.id_cas_source.strip():
         out.append(tr("ID du cas source"))
+    if case.contact_connu in theme.CONTACT_AVEC_SOURCE and not case.lien_source:
+        out.append(tr("type de lien avec le cas source"))
     if not case.events:
         out.append(tr("chronologie vide"))
     return out

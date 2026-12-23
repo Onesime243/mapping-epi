@@ -273,6 +273,14 @@ def _badges(case: Case) -> List[dict]:
         out.append({"t": tr("PPL : NON"), "fill": theme.soft(theme.BLUE)})
     else:
         out.append({"t": tr("PPL : à compléter"), "todo": True})
+    oui = [tr(theme.EXPO_COURT.get(x.cle, x.cle)) for x in case.expositions if x.reponse == "Oui"]
+    if oui:
+        txt = " · ".join(oui[:2]) + (f" +{len(oui) - 2}" if len(oui) > 2 else "")
+        out.append({"t": (tr("Expositions : ") + txt).upper(), "fill": theme.soft(theme.ORANGE)})
+    elif case.expositions and all(x.reponse for x in case.expositions):
+        out.append({"t": tr("Expositions : aucune retrouvée").upper(), "fill": theme.soft(theme.BLUE)})
+    else:
+        out.append({"t": tr("Expositions : à compléter"), "todo": True})
     for b in out:
         if b.get("fill"):
             b["ink"] = theme.ink_on(b["fill"])
@@ -407,7 +415,8 @@ def build_mapping_view(case: Case, source: Optional[Case] = None) -> MappingView
                    "fill": cc, "ink": theme.ink_on(cc)}
         if case.contact_connu in theme.CONTACT_AVEC_SOURCE:
             src = case.id_cas_source.strip()
-            contact["src"] = trf("de {src}", src=src) if src else ""
+            contact["src"] = (trf("de {src}", src=src) if src else "") + \
+                (f" · {val(case.lien_source)}".upper() if case.lien_source else "")
             contact["todo"] = not src
     score, _ = rules.completeness(case)
     meta = trf("Généré le {d} à {h} • Complétude de la fiche : {score} % • E-Mapping DRC v{v}",

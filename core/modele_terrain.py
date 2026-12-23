@@ -253,6 +253,44 @@ def _type(t: str) -> List[Tuple[str, str]]:
     return out
 
 
+# section « III. A. Facteurs d'exposition » : question cochée Oui / Non → expositions structurées
+_EXPO_MOTS = [("funerailles", r"FUNERAILLE|TOILETTE MORTUAIRE|ENTERREMENT"),
+              ("structure", r"CONSULT|HOSPITALIS|STRUCTURE (DE|SANITAIRE)|CENTRE DE SANTE|HOPITAL"),
+              ("deplacement", r"DEPLACEMENT|VOYAGE|SEJOUR"), ("tradi", r"TRADIPRATICIEN|GUERISSEU|PRIERE"),
+              ("animaux", r"ANIMA|GIBIER|VIANDE DE BROUSSE|CHAUVE"), ("malade", r"CONTACT AVEC UN MALADE")]
+_LIEN_MOTS = [("Funérailles / toilette mortuaire", r"FUNERAILLE|TOILETTE|ENTERREMENT|CORPS"),
+              ("Nosocomial (structure de santé)", r"PHARMAC|CENTRE DE SANTE|HOPITAL|HOSPITALIS|STRUCTURE|POSTE DE SANTE"),
+              ("Tradipraticien / lieu de prière", r"TRADIPRATICIEN|GUERISSEU|PRIERE"),
+              ("Soins à un malade à domicile", r"SOIGN|GARDE[- ]MALADE"),
+              ("Ménage / famille", r"MENAGE|EPOU|MARI\b|ENFANT|FRERE|SOEUR|MERE|PERE|FAMILLE|MEME MAISON")]
+
+
+def _expositions(c: Case, lignes: List[str], lien: str, trouves: List[str]) -> None:
+    """Réponses cochées dans les facteurs d'exposition et type de lien avec le cas source (à vérifier)."""
+    vus = 0
+    for i, l in enumerate(lignes):
+        n = _n(l)
+        for cle, motif in _EXPO_MOTS:
+            if not re.search(motif, n):
+                continue
+            if cle == "malade" and c.contact_connu in ("Contact connu", "Contact connu suivi"):
+                break                          # ce malade est le cas source : décrit par le type de lien
+            zone = " ".join(lignes[i:i + 3])
+            rep = "Oui" if coche(zone, "Oui") else "Non" if coche(zone, "Non") else ""
+            x = next(e for e in c.expositions if e.cle == cle)
+            if rep and not x.reponse:
+                x.reponse = rep
+                vus += 1
+            break
+    if lien and not c.lien_source:
+        n = _n(lien)
+        c.lien_source = next((v for v, motif in _LIEN_MOTS if re.search(motif, n)), "")
+        if c.lien_source:
+            trouves.append("type de lien avec le cas source (à vérifier)")
+    if vus:
+        trouves.append(f"{vus} réponse(s) d'exposition")
+
+
 MOTIFS = {"Activité communautaire": r"MARCHE|VEND|ECOLE", "Rassemblement religieux": r"CULTE|EGLISE|PRIERE",
           "Riposte": r"LISTE|SUIVI|RELAIS|VACCIN", "Exposition": r"SOIGN|CONTACT|EXPOS|TOILETTE", "Début maladie": r"SUSPECT|DEBUT|SIGNES", "Soins / consultation":
           r"TRADIPRATICIEN|GUERISSEU|CONSULT|TRAITE|INFIRMIER|AUTOMEDICATION", "Déplacement": r"DEPLAC|RENDU|RETOURN|REFER",
@@ -440,6 +478,7 @@ def lire(path: Path | str, ls: Optional[List[str]] = None) -> Optional[Lecture]:
         ds = dates(m.group(1), annee) if m else []
         if ds:
             c.date_contact_source = ds[-1]
+    _expositions(c, expo, lien if c.contact_connu in ("Contact connu", "Contact connu suivi") else "", trouves)
     if not any(e.type == "Exposition" for e in evs):
         m = re.search(r"date de d[ée]but des sympt[ôo]mes\s*:?\s*([^\n]{6,40})", texte_expo, re.I)
         dp = dates(m.group(1), annee) if m else []

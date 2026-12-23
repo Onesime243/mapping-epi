@@ -184,3 +184,31 @@ def delais(cases: List[Case]) -> List[Stat]:
         Stat(tr("Intervalle sériel"), serial, ex["serial"],
              tr("début des symptômes du cas − celui de son cas source enregistré dans l'outil")),
     ]
+
+
+@dataclass
+class BilanExpositions:
+    n: int                                  # fiches prises en compte
+    completes: int                          # fiches dont les 8 questions ont une réponse
+    avec_source: int                        # contacts connus
+    liens: List[Tuple[str, int]]            # type de lien avec le cas source → nombre de cas (« À préciser » si vide)
+    questions: List[Tuple[str, Dict[str, int]]]   # question → {Oui, Non, Inconnu, ""}
+
+
+def expositions(cases: List[Case]) -> BilanExpositions:
+    """Contextes de transmission : type de lien avec le cas source et expositions des 21 jours avant les symptômes."""
+    from config import theme
+    src = [c for c in cases if c.contact_connu in theme.CONTACT_AVEC_SOURCE]
+    liens = {v: 0 for v in theme.LIEN_SOURCE_CHOICES + ["À préciser"]}
+    for c in src:
+        k = c.lien_source if c.lien_source in liens else "À préciser"
+        liens[k] += 1
+    qs = []
+    for cle, question, *_ in theme.EXPOSITIONS:
+        d = {"Oui": 0, "Non": 0, "Inconnu": 0, "": 0}
+        for c in cases:
+            x = next((e for e in c.expositions if e.cle == cle), None)
+            d[x.reponse if x and x.reponse in d else ""] += 1
+        qs.append((question, d))
+    return BilanExpositions(len(cases), sum(1 for c in cases if c.expositions and all(x.reponse for x in c.expositions)),
+                            len(src), [(k, v) for k, v in liens.items() if v], qs)

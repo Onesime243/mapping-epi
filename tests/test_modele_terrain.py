@@ -78,6 +78,9 @@ def test_lecture_du_modele_terrain(tmp_path):
     assert [g.nombre for g in c.contacts] == [3, None]
     assert [a.texte for a in c.actions] == ["Swab réalisé", "Listage de contacts"] and all(a.statut == "Fait" for a in c.actions)
     assert "Refus de la décontamination" in c.note_pied
+    # le cas a soigné le cas source dans sa pharmacie : lien nosocomial ; la question « malade » décrit le cas source
+    assert c.lien_source == "Nosocomial (structure de santé)"
+    assert len(c.expositions) == 8 and next(x for x in c.expositions if x.cle == "malade").reponse == ""
     # aucun nom de personne, téléphone ni courriel repris
     texte = c.model_dump_json()
     for x in ("FICTIFNOM", "FICTIFPOST", "SOURCENOM", "ENQUETEUR", "810000000", "exemple.org"):

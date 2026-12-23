@@ -798,7 +798,8 @@ def importer(path: Path | str) -> Resultat:
         lu = M.lire_modele(path)
         if lu is not None:
             noms = {"Chronologie": "étape(s) de chronologie", "Lieux": "lieu(x)", "Contacts": "catégorie(s) de contacts",
-                    "PCI": "site(s) PCI", "Laboratoire": "prélèvement(s)", "Actions": "action(s)"}
+                    "PCI": "site(s) PCI", "Laboratoire": "prélèvement(s)", "Actions": "action(s)",
+                    "Expositions": "question(s) d'exposition"}
             trouves = [f"modèle E-Mapping DRC reconnu, {lu.champs} champ(s) de la fiche"] + \
                       [f"{lu.tableaux[k]} {noms[k]}" for k in noms if k in lu.tableaux]
             return Resultat(lu.case, trouves, M.manquants(lu.case) + lu.erreurs)

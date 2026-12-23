@@ -57,4 +57,30 @@
   </table>
   <p class="hint" style="margin-top:8px">{{ t("L'incubation observée n'utilise que les contacts connus dont la date du dernier contact avec le cas source est renseignée.") }}</p>
 </div>
+<div class="card" style="margin-top:14px">
+  <h2 style="margin-top:0">{{ t("Contextes de transmission et expositions") }}</h2>
+  <p class="hint">{{ tf("Section Expositions complète (8 réponses) : {a} fiche(s) sur {n}.", a=expo.completes, n=expo.n) }}</p>
+  <div class="grid2" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px">
+    <div>
+      <h3>{{ tf("Type de lien avec le cas source ({n} contact(s) connu(s))", n=expo.avec_source) }}</h3>
+      {% if expo.liens %}
+      <table class="list">
+        <tr><th>{{ t("Type de lien") }}</th><th>{{ t("Cas") }}</th><th>%</th></tr>
+        {% for lib, n in expo.liens %}
+        <tr><td>{{ t(lib) }}</td><td>{{ n }}</td><td>{{ (100 * n / expo.avec_source)|round|int }} %</td></tr>
+        {% endfor %}
+      </table>
+      {% else %}<p class="muted">{{ t("Aucun contact connu dans la sélection.") }}</p>{% endif %}
+    </div>
+    <div>
+      <h3>{{ t("Expositions des 21 jours avant les symptômes") }}</h3>
+      <table class="list">
+        <tr><th>{{ t("Question") }}</th><th>{{ t("Oui") }}</th><th>{{ t("Non") }}</th><th>{{ t("Inconnu") }}</th><th>{{ t("Sans réponse") }}</th></tr>
+        {% for q, d in expo.questions %}
+        <tr><td>{{ t(q) }}</td><td><b>{{ d["Oui"] }}</b></td><td>{{ d["Non"] }}</td><td>{{ d["Inconnu"] }}</td><td class="muted">{{ d[""] }}</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+  </div>
+</div>
 {% endblock %}

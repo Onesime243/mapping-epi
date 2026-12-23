@@ -139,6 +139,28 @@ SANS_PERSONNES = {"Investigation", "Laboratoire", "Riposte"}
 LAB_RESULTS = ["Positif", "Négatif", "En attente"]
 CONTACT_AVEC_SOURCE = {"Contact connu", "Contact connu suivi"}
 
+# Type de lien avec le cas source (contact connu) : un seul choix, enregistré en français
+LIEN_SOURCE_CHOICES = ["Ménage / famille", "Soins à un malade à domicile", "Nosocomial (structure de santé)",
+                       "Funérailles / toilette mortuaire", "Tradipraticien / lieu de prière", "Communautaire / voisinage",
+                       "Exposition professionnelle (agent de santé)", "Autre", "Inconnu"]
+# Expositions recherchées dans les 21 jours avant le début des symptômes : (clé, question, libellé du lieu, aide)
+EXPOSITIONS = [
+    ("malade", "Contact avec une personne malade (hors cas source)", "Lieu", "Qui (lien, sans nom), où, quand"),
+    ("structure", "Hospitalisation ou consultation dans une structure de santé", "Structure de santé",
+     "Nom de la structure et dates"),
+    ("soins", "Soins donnés à un malade", "Lieu", "À domicile ou ailleurs ; protections utilisées"),
+    ("funerailles", "Funérailles ou toilette mortuaire", "Lieu", "Lieu, date ; préciser s'il y a eu contact avec le corps"),
+    ("deplacement", "Déplacement hors de l'aire de santé", "Destination", "Lieu et dates du déplacement"),
+    ("tradi", "Tradipraticien ou lieu de prière", "Lieu", "Tradipraticien, église de prière, guérisseur"),
+    ("animaux", "Contact avec des animaux sauvages ou de la viande de brousse", "Lieu", "Chasse, dépeçage, viande trouvée morte"),
+    ("professionnel", "Exposition professionnelle (agent de santé)", "Structure de santé", "Soins sans PCI, accident d'exposition"),
+]
+EXPO_CLES = [k for k, *_ in EXPOSITIONS]
+EXPO_COURT = {"malade": "contact avec un malade", "structure": "structure de santé", "soins": "soins à un malade",
+              "funerailles": "funérailles", "deplacement": "déplacement", "tradi": "tradipraticien / prière",
+              "animaux": "animaux / viande de brousse", "professionnel": "exposition professionnelle"}
+EXPO_REPONSES = ["Oui", "Non", "Inconnu"]
+
 PLACE_TYPES = ["Ménage", "Village / quartier", "Centre de santé", "Hôpital", "Église / lieu de culte",
                "Marché", "École", "Funérailles", "Enterrement", "Transport", "Laboratoire", "Bureau ZS", "Autre"]
 

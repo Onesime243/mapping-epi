@@ -59,7 +59,7 @@
     dirty = false; setStatus(T('Enregistrement…'), 'saving');
     const q = version ? ('?version=1&commentaire=' + encodeURIComponent(comment || '')) : '';
     saving = api('/api/cas/' + ID + q, {method: 'PUT', body: JSON.stringify(C)}).then(j => {
-      CTRL = j.controls; updateComputed(); renderControls(); renderSuggestions(); refreshPreview();
+      CTRL = j.controls; updateComputed(); renderControls(); fenetreExpo(); renderSuggestions(); refreshPreview();
       const t = new Date(j.saved_at);
       OBLIG = j.obligatoires || []; renderObligatoires();
       if (j.brouillon) {
@@ -116,7 +116,8 @@
     village: 'Village / quartier', debut_symptomes: 'Début des symptômes', date_notification: 'Date de notification',
     date_investigation: "Date d'investigation", statut: 'Statut', date_confirmation: 'Date de confirmation',
     vaccine: 'Vacciné', agent_sante: 'Agent de santé', investigateur: 'Investigateur',
-    date_admission_cte: 'Admission au CTE', date_sortie: 'Date de sortie du CTE'};
+    date_admission_cte: 'Admission au CTE', date_sortie: 'Date de sortie du CTE', id_cas_source: 'ID du cas source',
+    expo_malade: 'Contact avec une personne malade (hors cas source)'};
   const DHIS2_REMPLIS = new Set();
   let dhis2Code = '';                           // dernier ID cherché : son message reste affiché
   const videDhis2 = k => C[k] == null || C[k] === '' || C[k] === DEFAUT_DHIS2[k];
@@ -140,8 +141,12 @@
       if (C.age == null) { prendre('age', f.age); if (f.age_mois) C.age_mois = f.age_mois; }
       else comparer('age', f.age);
     }
+    if (f.expo_malade) {                          // S4 : contact avec une personne malade (hors cas source)
+      const x = (C.expositions || []).find(z => z.cle === 'malade');
+      if (x && !x.reponse) { x.reponse = f.expo_malade; remplis.push('expo_malade'); }
+    }
     Object.keys(f).forEach(k => {
-      if (['province', 'zs', 'aire_sante', 'age', 'age_mois', 'agent_sante_structure'].includes(k)) return;
+      if (['province', 'zs', 'aire_sante', 'age', 'age_mois', 'agent_sante_structure', 'expo_malade'].includes(k)) return;
       if (C[k] === f[k]) return;
       if (videDhis2(k)) { prendre(k, f[k]); if (k === 'agent_sante' && f.agent_sante_structure && !C.agent_sante_structure) C.agent_sante_structure = f.agent_sante_structure; }
       else comparer(k, f[k]);
@@ -171,7 +176,7 @@
     if (remplis.length) {
       remplis.forEach(k => DHIS2_REMPLIS.add(k));
       const pos = idInpSelection();
-      renderIdentity(); renderClinic(); renderParcoursClinique(); renderDatesCles(); renderBesoins();
+      renderIdentity(); renderClinic(); renderExpositions(); renderParcoursClinique(); renderDatesCles(); renderBesoins();
       marquerDhis2(); idInpSelection(pos);
       changed();
       box.appendChild(el('b', {text: '✓ ' + TF('{n} champ(s) repris de la liste linéaire DHIS2', {n: remplis.length})}));
@@ -331,8 +336,21 @@
     src.addEventListener('input', majSrc);
     cbox.addEventListener('click', () => { majSrc(); majSrc2(); });
     dcs.addEventListener('input', majSrc2);
+    // type de lien avec le cas source (contact connu) : une valeur de la liste + une précision courte, sans nom
+    const lien = sel('lien_source', [''].concat(S.choices.lien_source || []), 'À préciser');
+    const lienField = field('Type de lien avec le cas source *', lien);
+    const lienPrec = inp('lien_source_precision', 'text', {placeholder: T('Précision sur le lien (sans nom de personne)'), maxlength: 120});
+    const lienPrecField = field('Précision sur le lien (sans nom de personne)', lienPrec);
+    const majLien = () => {
+      const req = ['Contact connu', 'Contact connu suivi'].includes(C.contact_connu || '');
+      lienField.style.display = req ? '' : 'none'; lienPrecField.style.display = req ? '' : 'none';
+      lien.classList.toggle('req-missing', req && !lien.value);
+    };
+    lien.addEventListener('change', majLien);
+    cbox.addEventListener('click', majLien);
     g.appendChild(srcField); majSrc();
-    g.appendChild(dcsField); g.appendChild(srcInfo); majSrc2();
+    g.appendChild(dcsField); g.appendChild(lienField); g.appendChild(lienPrecField); majLien();
+    g.appendChild(srcInfo); majSrc2();
     g.appendChild(field('Sexe *', sel('sexe', S.choices.sexes)));
     // âge en années + mois (bébés de moins d'un an : 0 an et 8 mois) ; les anciennes fiches « 18 mois » sont converties
     if ((C.age_unite || '').startsWith('mois') && C.age != null) {
@@ -735,7 +753,7 @@
 
   // ------------------------------------------------------------- fiche par étapes
   const SANS_PERSONNES = new Set(['Investigation', 'Laboratoire', 'Riposte']);     // config/theme.py SANS_PERSONNES
-  const ETAPES = [['identite', '1. Identité'], ['clinique', '2. Clinique'], ['events', '3. Chronologie'], ['places', '4. Lieux'],
+  const ETAPES = [['identite', '1. Identité'], ['clinique', '2. Clinique'], ['expositions', '3. Expositions'], ['events', '3. Chronologie'], ['places', '4. Lieux'],
     ['contacts', '5. Contacts'], ['ipc', '6. PCI'], ['labs', '7. Laboratoire'], ['actions', '8. Actions'], ['besoins', '9. Besoins']].map(([k, v]) => [k, T(v)]);
   // pluriel : le mot (singulier ou pluriel français) est traduit tel quel
   const pl = (n, s, p) => n + ' ' + T(n > 1 ? (p || s + 's') : s);
@@ -754,6 +772,11 @@
         if (sansPers) bits.push(pl(sansPers, 'étape') + T(' sans personnes présentes'));
         if (sansDate) bits.push(pl(sansDate, 'date') + T(sansDate > 1 ? ' manquantes' : ' manquante'));
         return bits.length ? {e: 'todo', t: bits.join(' · ')} : {e: 'ok', t: pl(rows.length, 'étape') + ' · ' + T('complète')};
+      }
+      case 'expositions': {
+        const n = (C.expositions || []).filter(x => !x.reponse).length;
+        const oui = (C.expositions || []).filter(x => x.reponse === 'Oui').length;
+        return n ? {e: 'todo', t: n + ' ' + T('question(s) sans réponse')} : {e: 'ok', t: TF('{n} « Oui »', {n: oui})};
       }
       case 'places': return rows.length ? {e: 'ok', t: pl(rows.length, 'lieu', 'lieux')} : {e: 'no', t: T('aucun lieu saisi')};
       case 'contacts': {
@@ -1027,6 +1050,79 @@
       + (motifs ? ' · ' + T('Motifs : ') + motifs : '') + ' · ' + T("Début de l'anneau : ") + fmtD(C.date_debut_anneau);
   }
 
+  // ------------------------------------------------- expositions des 21 jours avant les symptômes (étape 3)
+  const EXPO_TYPE = {malade: 'Exposition', structure: 'Soins / consultation', soins: 'Exposition', funerailles: 'Funérailles',
+                     deplacement: 'Déplacement', tradi: 'Soins / consultation', animaux: 'Exposition', professionnel: 'Exposition'};
+  function fenetreExpo() {
+    const t = $('#expoFenetre'); if (!t) return;
+    const j0 = (CTRL && CTRL.j0_retenu) || C.debut_symptomes;
+    if (!j0) { t.textContent = T("Fenêtre d'exposition : renseigner le début des symptômes (étape 2)."); return; }
+    const d = new Date(j0 + 'T00:00'); d.setDate(d.getDate() - ((CTRL && CTRL.incubation && CTRL.incubation[1]) || 21));
+    t.textContent = TF("Fenêtre d'exposition : {a} → {b}", {a: d.toLocaleDateString(LOC), b: fmtD(j0)});
+  }
+  function renderExpositions() {
+    const p = $('#p-expositions'); if (!p) return;
+    p.innerHTML = '';
+    if (!Array.isArray(C.expositions)) C.expositions = [];
+    const box = el('div', {class: 'bloc-cles'});
+    box.appendChild(el('b', {text: T('Expositions des 21 jours avant le début des symptômes')}));
+    box.appendChild(el('div', {id: 'expoFenetre', class: 'delais-cles'}));
+    const src = ['Contact connu', 'Contact connu suivi'].includes(C.contact_connu || '');
+    box.appendChild(el('p', {class: 'hint', style: 'margin:6px 0 0', text: T(src
+      ? "Cas source identifié : préciser d'abord le type de lien (étape 1), puis répondre aux questions ci-dessous."
+      : 'Pas de cas source identifié : rechercher chacun de ces facteurs de risque auprès du cas ou de ses proches.')}));
+    box.appendChild(el('p', {class: 'hint', style: 'margin:2px 0 0', text: T('Répondre Oui, Non ou Inconnu à chaque question. « Inconnu » est une réponse. Jamais de nom de personne : seulement des lieux et des structures.')}));
+    p.appendChild(box);
+    const liste = el('div', {class: 'expo-liste'});
+    (S.choices.expositions || []).forEach(([cle, question, lieuLib, aide]) => {
+      let x = C.expositions.find(z => z.cle === cle);
+      if (!x) { x = {cle, reponse: '', date_debut: null, date_fin: null, lieu: '', precision: '', contact_corps: false}; C.expositions.push(x); }
+      const ligne = el('div', {class: 'expo'});
+      const tete = el('div', {class: 'expo-tete'});
+      tete.appendChild(el('b', {text: T(question)}));
+      const seg = el('div', {class: 'seg'});
+      const det = el('div', {class: 'grid expo-detail'});
+      const maj = () => {
+        ligne.classList.toggle('manque', !x.reponse);
+        det.style.display = x.reponse === 'Oui' ? '' : 'none';
+        seg.querySelectorAll('.seg-b').forEach(b => b.classList.toggle('on', b.dataset.v === x.reponse));
+      };
+      (S.choices.expo_reponses || ['Oui', 'Non', 'Inconnu']).forEach(v => {
+        const b = el('button', {type: 'button', class: 'seg-b' + (v === 'Inconnu' ? ' unk' : ''), text: T(v)});
+        b.dataset.v = v;
+        b.addEventListener('click', () => { x.reponse = x.reponse === v ? '' : v; maj(); changed(); });
+        seg.appendChild(b);
+      });
+      tete.appendChild(seg);
+      ligne.appendChild(tete);
+      const champ = (k, type, lib, extra) => {
+        const i = el('input', Object.assign({type, value: x[k] || ''}, extra || {}));
+        i.addEventListener('input', () => { x[k] = type === 'date' ? (i.value || null) : i.value; changed(); });
+        det.appendChild(field(lib, i));
+      };
+      champ('date_debut', 'date', 'Du', {min: minDate()});
+      champ('date_fin', 'date', 'Au', {min: minDate()});
+      champ('lieu', 'text', lieuLib, {maxlength: 80});
+      champ('precision', 'text', 'Précision', {maxlength: 160, placeholder: T(aide)});
+      if (cle === 'funerailles') {
+        const cb = el('input', {type: 'checkbox'}); cb.checked = !!x.contact_corps;
+        cb.addEventListener('change', () => { x.contact_corps = cb.checked; changed(); });
+        det.appendChild(el('label', {class: 'f expo-corps'}, [cb, document.createTextNode(' ' + T('Contact avec le corps'))]));
+      }
+      if (!RO) det.appendChild(el('div', {class: 'expo-ajout'}, [el('button', {type: 'button', class: 'btn small', text: T('Ajouter à la chronologie'), on: {click: () => {
+        const ev = Object.assign(blankRow('events'), {id: Math.random().toString(16).slice(2, 12), type: EXPO_TYPE[cle] || 'Exposition',
+          titre: T(question), date_debut: x.date_debut || null, date_fin: x.date_fin || null, lieu: x.lieu || '',
+          description: x.precision || '', contact_corps: !!x.contact_corps, date_incertaine: !x.date_debut});
+        C.events.push(ev); renderTable('events'); changed(); toast(T('Ajouté à la chronologie.'));
+      }}})]));
+      ligne.appendChild(det);
+      liste.appendChild(ligne);
+      maj();
+    });
+    p.appendChild(liste);
+    fenetreExpo();
+  }
+
   // ----------------------------------------------------------------- init
   function lockEditor() {
     $$('.editor > section.card .pane').forEach(p => $$('input, select, textarea, button', p).forEach(x => { x.disabled = true; }));
@@ -1038,7 +1134,7 @@
       const [schema, pyr, data] = await Promise.all([api('/api/schema'), api('/api/pyramide'), api('/api/cas/' + ID)]);
       S = schema; PYR = pyr; C = data.case; CTRL = data.controls;
     } catch (e) { setStatus(T('Chargement impossible : ') + e.message, true); return; }
-    renderIdentity(); renderClinic(); renderParcoursClinique(); renderDatesCles(); renderContactsDhis2(); renderBesoins();
+    renderIdentity(); renderClinic(); renderExpositions(); renderParcoursClinique(); renderDatesCles(); renderContactsDhis2(); renderBesoins();
     ['events', 'places', 'contacts', 'ipc', 'labs', 'actions'].forEach(renderTable);
     renderControls(); renderSuggestions(); updateTitle();
 

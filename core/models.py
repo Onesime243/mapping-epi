@@ -144,6 +144,70 @@ class Action(BaseModel):
     valide_par: str = ""            # superviseur qui a vérifié la réalisation
 
 
+def _sans_coordonnees(t: str) -> str:
+    """Retire téléphones et courriels d'un texte libre (jamais de coordonnées personnelles dans la fiche)."""
+    import re
+    t = re.sub(r"(?:\+?243|\b0)\s?\d{2,3}[\s.-]?\d{3}[\s.-]?\d{3,4}", "", t or "")
+    t = re.sub(r"\S+@\S+", "", t)
+    return re.sub(r"\s{2,}", " ", t).strip()
+
+
+class Exposition(BaseModel):
+    """Une exposition recherchée dans les 21 jours avant le début des symptômes (liste fixe : config.theme.EXPOSITIONS)."""
+    cle: str = ""
+    reponse: str = ""               # Oui / Non / Inconnu ; vide = non renseigné (à compléter)
+    date_debut: Optional[date] = None
+    date_fin: Optional[date] = None
+    lieu: str = ""                  # lieu ou structure de santé (jamais un nom de personne)
+    precision: str = ""
+    contact_corps: bool = False     # funérailles : contact avec le corps
+
+    @field_validator("lieu", "precision")
+    @classmethod
+    def _texte(cls, v):
+        return _sans_coordonnees(v)
+
+    @field_validator("reponse")
+    @classmethod
+    def _reponse(cls, v):
+        n = (v or "").strip().lower()
+        if n in ("oui", "o", "yes", "y", "x"):
+            return "Oui"
+        if n in ("non", "n", "no"):
+            return "Non"
+        if n in ("inconnu", "inconnue", "inc", "?", "ne sait pas", "nsp", "unknown"):
+            return "Inconnu"
+        return ""
+
+    @property
+    def question(self) -> str:
+        from config.theme import EXPOSITIONS
+        return next((q for k, q, *_ in EXPOSITIONS if k == self.cle), self.cle)
+
+
+def expo_cle(question) -> str:
+    """Clé de la question d'exposition (libellé de la liste, casse et accents ignorés, ou clé elle-même)."""
+    import unicodedata
+    from config.theme import EXPOSITIONS
+    n = lambda t: " ".join(unicodedata.normalize("NFKD", str(t or "")).encode("ascii", "ignore").decode().lower().split())
+    q = n(question)
+    for k, lib, *_ in EXPOSITIONS:
+        if q in (k, n(lib)) or (len(q) > 12 and n(lib).startswith(q[:20])):
+            return k
+    return ""
+
+
+def expositions_normalisees(liste) -> List[Exposition]:
+    """Toujours les questions de la liste fixe, dans l'ordre ; les réponses déjà saisies sont gardées."""
+    from config.theme import EXPO_CLES
+    par = {}
+    for x in liste or []:
+        x = x if isinstance(x, Exposition) else Exposition.model_validate(x)
+        if x.cle in EXPO_CLES and x.cle not in par:
+            par[x.cle] = x
+    return [par.get(k) or Exposition(cle=k) for k in EXPO_CLES]
+
+
 class Case(BaseModel):
     id: str = Field(default_factory=lambda: uuid.uuid4().hex)
     code_cas: str = ""                      # identifiant alphanumérique (ex. N° EPID : RDC-HUE-WAM-26-001)
@@ -173,6 +237,8 @@ class Case(BaseModel):
     contact_connu: str = "Inconnu"           # Contact connu / Contact connu suivi / Non contact / Inconnu
     id_cas_source: str = ""                  # ID du cas dont il est le contact (obligatoire si contact connu)
     date_contact_source: Optional[date] = None   # dernier contact avec le cas source (contact connu)
+    lien_source: str = ""                    # type de lien avec le cas source (config.theme.LIEN_SOURCE_CHOICES)
+    lien_source_precision: str = ""          # précision courte, sans nom de personne
     date_notification: Optional[date] = None
     date_alerte: Optional[date] = None           # alerte remontée (structure, communauté, RECO…)
     date_isolement: Optional[date] = None        # isolement effectif du cas
@@ -207,6 +273,17 @@ class Case(BaseModel):
     risque_global: str = ""         # vide = calculé automatiquement
 
     events: List[Event] = Field(default_factory=list)
+    expositions: List[Exposition] = Field(default_factory=lambda: expositions_normalisees([]))   # 21 jours avant les symptômes (liste fixe)
+
+    @field_validator("expositions", mode="before")
+    @classmethod
+    def _expositions(cls, v):
+        return expositions_normalisees(v)
+
+    @field_validator("lien_source_precision")
+    @classmethod
+    def _lien_prec(cls, v):
+        return _sans_coordonnees(v)
 
     @field_validator("note_pied")
     @classmethod
