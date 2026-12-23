@@ -370,7 +370,7 @@ def graphe_jours(x, y, w, h, jours: List[date], piles: Dict[str, Dict[str, int]]
         v += pas_v
     n = len(jours)
     pas = gw / n
-    bw = max(1.2, min(30, pas * .74))
+    bw = pas + .3          # barres collées (léger recouvrement pour éviter les liserés)
     imax = max(range(n), key=lambda i: tot[i]) if piles else -1
     for i, j in enumerate(jours):
         d = piles.get(j.isoformat(), {})
@@ -383,7 +383,7 @@ def graphe_jours(x, y, w, h, jours: List[date], piles: Dict[str, Dict[str, int]]
             hh = gh * val / top
             yy -= hh
             out.append(f'<rect x="{cx:.1f}" y="{yy:.1f}" width="{bw:.1f}" height="{max(hh - (.8 if bw > 4 else 0), .6):.1f}" '
-                       f'rx="{1.5 if bw > 4 else 0}" fill="{couleurs[k]}"><title>{court(j)} : {e(libelles[k])} {nb(val)}'
+                       f'fill="{couleurs[k]}"><title>{court(j)} : {e(libelles[k])} {nb(val)}'
                        f'</title></rect>')
         if valeurs_max and tot[i] and (n <= 16 or i == imax):
             out.append(f'<text x="{cx + bw / 2:.1f}" y="{yy - 4:.1f}" font-size="10.5" font-weight="700" fill="{ENCRE}" '
