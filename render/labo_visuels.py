@@ -1338,8 +1338,14 @@ def operation_svg(recs: List[L.Rec], ind: str, du: date, au: date, portee: str =
 
 
 def _tendances_principales(recs, du, au, portee="", province=""):
-    """Les deux courbes principales : échantillons, puis positifs et positivité (rien si un seul jour)."""
-    return tendances_svgs(recs, du, au, portee, province)[:2] if du < au else []
+    """Les deux courbes principales : échantillons, puis positifs et positivité. Sur un seul jour, les courbes
+    couvrent tout l'historique disponible jusqu'à ce jour."""
+    if du >= au:
+        d0 = L.bornes(recs)[0]
+        if not d0 or d0 >= au:
+            return []
+        du = d0
+    return tendances_svgs(recs, du, au, portee, province)[:2]
 
 
 def operations_diapos(recs: List[L.Rec], du: date, au: date, portee: str = "", province: str = "") -> List[str]:

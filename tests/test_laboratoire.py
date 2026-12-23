@@ -227,8 +227,9 @@ def test_presentation_complete_sans_tableau():
     assert cles[:4] == ["positifs", "tendances1", "tendances2", "cartes"]
     assert all(k.startswith("cartes-") for k in cles[4:]) and len(cles) > 4
     assert not any(k.startswith(("tableau", "lieux", "ensemble", "carte-", "cte")) for k in cles)
-    # un seul jour : pas de tendances ; Opérations : 4 indicateurs + 2 tendances + cartes
-    assert [k for k, _s in LV.toutes_les_diapos(recs, j, j)][:2] == ["positifs", "cartes"]
+    # un seul jour : les tendances couvrent tout l'historique ; Opérations : 4 indicateurs + 2 tendances + cartes
+    assert [k for k, _s in LV.toutes_les_diapos(recs, date(2026, 12, 22), date(2026, 12, 22))][:4] == \
+        ["positifs", "tendances1", "tendances2", "cartes"]
     assert len(LV.operations_diapos(recs, j, date(2026, 12, 22))) == 7
 
 
