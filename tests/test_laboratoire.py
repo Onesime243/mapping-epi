@@ -219,6 +219,19 @@ def test_presentation_operations_et_fleches_vivants_swab():
     assert d[4].count("marker-end") >= 2
 
 
+def test_presentation_complete_sans_tableau():
+    from render import labo_visuels as LV
+    recs, _ = _agregat()
+    j = date(2026, 12, 21)
+    cles = [k for k, _s in LV.toutes_les_diapos(recs, j, date(2026, 12, 22))]
+    assert cles[:4] == ["positifs", "tendances1", "tendances2", "cartes"]
+    assert all(k.startswith("cartes-") for k in cles[4:]) and len(cles) > 4
+    assert not any(k.startswith(("tableau", "lieux", "ensemble", "carte-", "cte")) for k in cles)
+    # un seul jour : pas de tendances ; Opérations : 4 indicateurs + 2 tendances + cartes
+    assert [k for k, _s in LV.toutes_les_diapos(recs, j, j)][:2] == ["positifs", "cartes"]
+    assert len(LV.operations_diapos(recs, j, date(2026, 12, 22))) == 7
+
+
 def _csrf(html):
     return re.search(r'name="csrf" value="([^"]+)"', html).group(1)
 

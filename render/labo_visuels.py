@@ -1259,12 +1259,13 @@ def _chip(x, y, w, h, coul, titre, valeur, detail, part: Optional[float]) -> str
             + f'<text x="{x + 18}" y="{y + h - 14}" font-size="12" fill="{GRIS}">{e(detail)}</text>')
 
 
-def operation_svg(recs: List[L.Rec], ind: str, du: date, au: date, portee: str = "", province: str = "") -> str:
+def operation_svg(recs: List[L.Rec], ind: str, du: date, au: date, portee: str = "", province: str = "",
+                  titre: str = "") -> str:
     """Un indicateur pour les opérations : total, nouveaux prélèvements, reprélèvements (vivants) et swab, puis
     histogramme groupé par province (par zone de santé si une province est choisie) et part vivants / swab."""
     b = L.bloc(recs, ind, du, au)
     ana = L.bloc(recs, "analyses", du, au) if ind == "positifs" else None
-    out = _ouvrir(f"{NUMEROS[ind]}. {IND_LIB()[ind]}", (portee + " • " if portee else "") + periode_lib(du, au))
+    out = _ouvrir(titre or f"{NUMEROS[ind]}. {IND_LIB()[ind]}", (portee + " • " if portee else "") + periode_lib(du, au))
     tot = b.total or 0
     ligne_total = trf("Vivants {v} • Swab {s}", v=nb(b.g("viv")), s=nb(b.g("swab"))) + (
         f" • ND {nb(b.g('nd'))}" if b.g("nd") else "")
@@ -1336,9 +1337,15 @@ def operation_svg(recs: List[L.Rec], ind: str, du: date, au: date, portee: str =
     return _fermer(out)
 
 
+def _tendances_principales(recs, du, au, portee="", province=""):
+    """Les deux courbes principales : échantillons, puis positifs et positivité (rien si un seul jour)."""
+    return tendances_svgs(recs, du, au, portee, province)[:2] if du < au else []
+
+
 def operations_diapos(recs: List[L.Rec], du: date, au: date, portee: str = "", province: str = "") -> List[str]:
-    """Présentation courte pour les opérations : les quatre indicateurs puis les quatre cartes."""
+    """Présentation courte pour les opérations : les quatre indicateurs, les deux tendances, puis les quatre cartes."""
     out = [operation_svg(recs, k, du, au, portee, province) for k in L.INDICATEURS]
+    out += _tendances_principales(recs, du, au, portee, province)
     out.append(carte_multiples(recs, du, au, "province" if province else "national", province))
     return out
 
@@ -1349,19 +1356,14 @@ VUES_DIAPOS = ("operations", "tableau", "ensemble", "lieux", "tendances", "recus
 
 
 def toutes_les_diapos(recs: List[L.Rec], du: date, au: date, portee: str = "", province: str = "") -> List[Tuple[str, str]]:
-    """(clé, svg) de toutes les diapositives, dans l'ordre de la présentation."""
-    out = [(f"tableau{i + 1}", s) for i, s in enumerate(tableau_svgs(recs, du, au))]
-    out.append(("ensemble", ensemble_svg(recs, du, au, portee)))
-    out += [(f"lieux{i + 1}", s) for i, s in enumerate(lieux_svgs(recs, du, au, portee))]
-    if du < au:
-        out += [(f"tendances{i + 1}", s) for i, s in enumerate(tendances_svgs(recs, du, au, portee, province))]
-    for k in L.INDICATEURS:
-        out.append((k, bloc_svg(recs, k, du, au, portee)))
-    if L.bilan_cte(recs, du, au).avec_structure:
-        out.append(("cte", cte_svg(recs, du, au, portee)))
+    """(clé, svg) de la présentation complète, sans tableau : positifs (vivants et swab) par province,
+    les deux tendances journalières, les 4 cartes par province, puis les 4 cartes par zone de santé
+    de chaque province touchée."""
+    lieu = tr("par zone de santé") if province else tr("par province")
+    out = [("positifs", operation_svg(recs, "positifs", du, au, portee, province,
+                                      trf("Échantillons positifs {l} : vivants et swab", l=lieu)))]
+    out += [(f"tendances{i + 1}", s) for i, s in enumerate(_tendances_principales(recs, du, au, portee, province))]
     out.append(("cartes", carte_multiples(recs, du, au, "province" if province else "national", province)))
-    for k in L.INDICATEURS:
-        out.append((f"carte-{k}", carte_svg(recs, k, du, au, "province" if province else "national", province)))
     if not province:          # une page de zones de santé par province touchée
         provs = sorted({r.province for r in recs if r.province and L.dans(r, "recus", du, au) and r.n})
         for p in provs:
