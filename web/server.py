@@ -1686,6 +1686,17 @@ def create_app(store: storage.Store | None = None) -> Flask:
         app.store.save(c, version=True, auteur=g.user.username, commentaire="Exemple fictif", owner=g.user.username)
         return redirect(url_for("editor", cid=c.id))
 
+    def _signaler_lecture(c: Case, non_lues: list) -> None:
+        """Pyramide à l'orthographe de référence, puis message listant ce que le fichier contenait sans être lu."""
+        from core import saisie
+        hors = saisie.pyramide_canonique(c)
+        if hors:
+            non_lues = list(non_lues) + [trf("{n} introuvable dans la pyramide sanitaire : à vérifier", n=", ".join(tr(h) for h in hors))]
+        if non_lues:
+            plus = len(non_lues) - 12
+            flash(tr("Valeurs du fichier non lues (corrigez-les dans la fiche) : ") + " ; ".join(non_lues[:12])
+                  + (trf(" ; et {n} autre(s)", n=plus) if plus > 0 else "") + ".", "err")
+
     @app.route("/cas/importer", methods=["GET", "POST"])
     @login_required
     def import_case():
@@ -1694,6 +1705,7 @@ def create_app(store: storage.Store | None = None) -> Flask:
         f = request.files.get("fichier")
         if not f:
             abort(400)
+        non_lues: list = []
         try:
             raw = f.read()
             nom = f.filename.lower()
@@ -1709,13 +1721,14 @@ def create_app(store: storage.Store | None = None) -> Flask:
                 if res.manquants:
                     msg += tr(" À compléter : ") + ", ".join(res.manquants) + "."
                 flash(msg + tr(" Vérifiez chaque onglet avant d'enregistrer le mapping."), "ok")
+                non_lues = res.erreurs
             elif nom.endswith(".xlsx"):
                 tmp = data_dir() / "exports" / f"import_{secrets.token_hex(4)}.xlsx"
                 tmp.write_bytes(raw)
                 try:
                     c = storage.import_excel(tmp)
                 except storage.ExcelImportError as exc:
-                    c = exc.case
+                    c, non_lues = exc.case, exc.errors
                 tmp.unlink(missing_ok=True)
             else:
                 c = Case.model_validate_json(raw)
@@ -1724,6 +1737,7 @@ def create_app(store: storage.Store | None = None) -> Flask:
             return redirect(url_for("import_case") if request.form.get("depuis") == "page" else url_for("cases"))
         import uuid
         c.id = uuid.uuid4().hex
+        _signaler_lecture(c, non_lues)
         dbl = _doublon_bloquant(c)
         if dbl:
             flash(dbl["message"] + " " + tr("Import annulé."), "err")
@@ -1793,6 +1807,7 @@ def create_app(store: storage.Store | None = None) -> Flask:
             flash(tr("Choisissez le fichier Word ou Excel corrigé."), "err")
             return redirect(url_for("editor", cid=cid))
         nom = f.filename.lower()
+        non_lues: list = []
         tmp = data_dir() / "exports" / f"reimport_{secrets.token_hex(4)}{Path(nom).suffix}"
         tmp.parent.mkdir(parents=True, exist_ok=True)
         f.save(str(tmp))
@@ -1801,14 +1816,14 @@ def create_app(store: storage.Store | None = None) -> Flask:
                 try:
                     new = storage.import_excel(tmp, base=c)
                 except storage.ExcelImportError as exc:
-                    new = exc.case
+                    new, non_lues = exc.case, exc.errors
             elif nom.endswith((".docx", ".pptx", ".doc")):
                 # notre modèle Word / PowerPoint, sinon le modèle Word des investigateurs de terrain (.docx ou .doc)
                 from core import modele_narratif, modele_terrain
                 lecture = modele_terrain.doc_vers_docx(tmp) if nom.endswith(".doc") else tmp
                 lu = modele_narratif.lire_modele(lecture)
                 if lu is not None:
-                    new = lu.case
+                    new, non_lues = lu.case, lu.erreurs
                 else:
                     terrain = modele_terrain.lire(lecture) if not nom.endswith(".pptx") else None
                     if terrain is None:
@@ -1830,8 +1845,7 @@ def create_app(store: storage.Store | None = None) -> Flask:
             new.expositions = c.expositions
         if not new.lien_source and c.lien_source:
             new.lien_source, new.lien_source_precision = c.lien_source, c.lien_source_precision
-        pyr = pyramide.get()
-        new.province, new.zs, new.aire_sante = pyr.canonical(new.province, new.zs, new.aire_sante)
+        _signaler_lecture(new, non_lues)
         dbl = _doublon_bloquant(new)
         if dbl:
             flash(dbl["message"] + " " + tr("Réimport annulé : corrigez l'ID dans le fichier."), "err")

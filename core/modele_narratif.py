@@ -26,6 +26,7 @@ from typing import Dict, List, Optional, Tuple
 from config import theme
 from core.excel_model import CASE_SECTIONS, LISTS, TABLES
 from core.models import Case, expo_cle, expositions_normalisees
+from core import saisie
 from core.storage import ALIAS, ESSENTIEL, _field_type, _from_cell, _to_cell
 
 MARQUEUR = "Modèle E-Mapping DRC"
@@ -40,13 +41,17 @@ NUMEROS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "X
 
 CONSIGNES = [
     ("Inconnu", "laisser la case VIDE (ou « ? » pour un nombre de contacts). Ne jamais écrire 0 quand on ne sait pas."),
-    ("Dates", "JJ/MM/AAAA (ex. 18/08/2026). Laboratoire : JJ/MM/AAAA HH:MM (ex. 30/08/2026 21:00)."),
-    ("Oui / non", "écrire « oui » ou laisser vide (Heure approx., Date incertaine, Contact corps, Liquides, Sans PCI, Sécurisé)."),
+    ("Dates", "JJ/MM/AAAA de préférence (ex. 18/08/2026) ; aussi lus : 18/08/26, « 18 août 2026 », « le 18/08/2026 ». "
+              "Laboratoire : JJ/MM/AAAA HH:MM ou « 30/08/2026 à 21h »."),
+    ("Textes acceptés", "âge « 35 ans » ou « 8 mois », nombres « 12 personnes », listes sans tenir compte des majuscules "
+                        "ni des accents (Féminin → F, Décédé → Décès, POSITIF → Positif), symptômes séparés par ; ou ,"),
+    ("Oui / non", "écrire « oui » (ou x) ou laisser vide (Heure approx., Date incertaine, Contact corps, Liquides, Sans PCI, Sécurisé)."),
     ("Listes", "pour les colonnes à choix, recopier une des valeurs indiquées sous le tableau (ex. Hospitalisation)."),
     ("Chronologie", "une ligne = une étape, numérotée dans la colonne N° ; la même étape garde le même N° dans les deux tableaux."),
     ("Ajouter des lignes", "Word : touche Tab dans la dernière cellule. PowerPoint : clic droit > Insérer, ou dupliquer la diapositive en continuant les N°."),
     ("Ne pas modifier", "les libellés de la colonne « Champ » ni les en-têtes des tableaux : l'import s'appuie dessus."),
-    ("Importer", "dans l'outil : « Importer une fiche », choisir ce fichier. Vérifier ensuite chaque onglet."),
+    ("Importer", "dans l'outil : « Importer une fiche », choisir ce fichier. Les valeurs non lues sont listées en rouge : "
+                 "les corriger, puis vérifier chaque onglet."),
 ]
 
 NAVY = theme.NAVY
@@ -493,9 +498,12 @@ def tables_brutes(path: Path | str) -> List[List[List[str]]]:
 
 _CAS = {_n(label): (key, kind) for _sec, fields in CASE_SECTIONS for key, label, _a, _r, kind in fields}
 _CAS[_n("Issue")] = ("issue", "issue")          # modèles remplis avant le renommage en « État »
+_CAS[_n("Symptômes")] = ("symptomes", "text")
+_CAS[_n("Age")] = ("age", "int")
 _COLS = {sheet: {_n(lab): key for key, label, *_ in cols for lab in (label,) + ALIAS.get(label, ())}
          for sheet, _t, _c, cols in TABLES}
 _KIND = {(sheet, key): kind for sheet, _t, _c, cols in TABLES for key, _l, _w, kind, _a in cols}
+_LIB = {sheet: {key: label for key, label, *_ in cols} for sheet, _t, _c, cols in TABLES}
 
 
 def _choix(kind: str, v: str) -> str:
@@ -553,15 +561,10 @@ def lire_modele(path: Path | str) -> Optional[Lecture]:
                 if not v:
                     continue
                 try:
-                    if key == "note_pied":
-                        c.note_pied = v
-                    elif key == "symptomes":
-                        c.symptomes = [x.strip() for x in re.split(r"[;,•\n]", v) if x.strip()]
-                    else:
-                        setattr(c, key, _from_cell(Case, key, _choix(kind, v)))
+                    saisie.remplir_cas(c, key, kind, v)
                     n_champs += 1
                 except ValueError as exc:
-                    erreurs.append(f"{r[0]} : {exc}")
+                    erreurs.append(f"{r[0].rstrip(' *:')} : {exc}")
             continue
         rec = _reconnaitre(t[0])
         if not rec:
@@ -569,8 +572,12 @@ def lire_modele(path: Path | str) -> Optional[Lecture]:
         sheet, idx, nj = rec
         for i, r in enumerate(t[1:], 1):
             vals = {key: (r[j].strip() if j < len(r) else "") for j, key in idx.items()}
-            if not any(vals.get(k) for k in ESSENTIEL[sheet] + (("description", "personnes", "transport")
-                                                                 if sheet == "Chronologie" else ())):
+            numero = r[nj].strip() if nj is not None and nj < len(r) else ""
+            # chronologie en deux tableaux reliés par le N° : une ligne numérotée compte dès qu'une case est remplie
+            # (ex. seulement « Sans PCI : oui ») ; ailleurs il faut une colonne essentielle
+            if not (sheet == "Chronologie" and numero and any(vals.values())) and \
+                    not any(vals.get(k) for k in ESSENTIEL[sheet] + (("description", "personnes", "transport")
+                                                                     if sheet == "Chronologie" else ())):
                 continue
             if sheet == "Chronologie":
                 no = (r[nj].strip() if nj is not None and nj < len(r) else "") or f"#{i}"
@@ -601,9 +608,9 @@ def lire_modele(path: Path | str) -> Optional[Lecture]:
                 if key not in model.model_fields:
                     continue
                 try:
-                    kw[key] = _from_cell(model, key, _choix(_KIND.get((sheet, key), ""), v) if v else None)
+                    kw[key] = saisie.valeur(model, key, _KIND.get((sheet, key), ""), v if v else None)
                 except ValueError as exc:
-                    erreurs.append(f"{sheet} ligne {n} : {exc}")
+                    erreurs.append(f"{sheet} ligne {n}, {_LIB[sheet].get(key, key)} : {exc}")
             kw = {k: v for k, v in kw.items() if v is not None or _field_type(model, k)[1]}
             items.append(model(**kw))
         setattr(c, _attr(sheet), expositions_normalisees(items) if sheet == "Expositions" else items)

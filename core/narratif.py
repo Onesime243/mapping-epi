@@ -626,6 +626,7 @@ class Resultat:
     case: Case
     trouves: List[str]
     manquants: List[str]
+    erreurs: List[str] = field(default_factory=list)      # valeurs présentes mais illisibles (signalées, jamais perdues en silence)
 
 
 def extraire(doc: Document) -> Resultat:
@@ -802,7 +803,7 @@ def importer(path: Path | str) -> Resultat:
                     "Expositions": "question(s) d'exposition"}
             trouves = [f"modèle E-Mapping DRC reconnu, {lu.champs} champ(s) de la fiche"] + \
                       [f"{lu.tableaux[k]} {noms[k]}" for k in noms if k in lu.tableaux]
-            return Resultat(lu.case, trouves, M.manquants(lu.case) + lu.erreurs)
+            return Resultat(lu.case, trouves, M.manquants(lu.case), lu.erreurs)
     if Path(path).suffix.lower() == ".docx":         # modèle Word des investigateurs de terrain
         terrain = MT.lire(path)
         if terrain is not None:

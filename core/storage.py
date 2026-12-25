@@ -476,22 +476,18 @@ def import_excel(path: Path | str, base: Optional[Case] = None) -> Case:
     wb = load_workbook(str(path), data_only=True)
     data = base.model_copy(deep=True) if base else Case()
     errors: List[str] = []
+    from core import saisie
     if "Cas" in wb.sheetnames:
-        labels = {label: key for key, label in _CASE_FIELDS} | CASE_ALIAS
+        # libellés comparés sans casse, accents, astérisque ni deux-points (« Âge * : » = « Âge »)
+        labels = saisie.cas_kinds()
         for row in wb["Cas"].iter_rows(min_row=1, values_only=True):
-            if not row or len(row) < 2 or row[0] not in labels:
+            if not row or len(row) < 2 or saisie.norm(row[0]) not in labels:
                 continue
-            key, v = labels[row[0]], row[1]
+            key, kind = labels[saisie.norm(row[0])]
             try:
-                if key == "note_pied":
-                    if str(v or "").strip():
-                        data.note_pied = str(v).strip()
-                elif key == "symptomes":
-                    setattr(data, key, [s.strip() for s in str(v or "").split(";") if s.strip()])
-                else:
-                    setattr(data, key, _from_cell(Case, key, v))
+                saisie.remplir_cas(data, key, kind, row[1])
             except ValueError as exc:
-                errors.append(f"Cas / {row[0]} : {exc}")
+                errors.append(f"Cas / {str(row[0]).strip()} : {exc}")
     for sheet, (model, cols) in SHEETS.items():
         if sheet not in wb.sheetnames:
             continue
@@ -501,16 +497,17 @@ def import_excel(path: Path | str, base: Optional[Case] = None) -> Case:
         # la ligne d'en-têtes est la première (parmi les 6 premières) qui contient le libellé de la 1re colonne
         hrow = 0
         for i, r in enumerate(rows[:6]):
-            if cols[0][1] in [str(h or "").strip() for h in r]:
+            if saisie.norm(cols[0][1]) in [saisie.norm(h) for h in r]:
                 hrow = i
                 break
-        header = [str(h or "").strip() for h in rows[hrow]]
+        header = [saisie.norm(h) for h in rows[hrow]]
         idx = {}
         for key, label in cols:
             for lab in (label,) + ALIAS.get(label, ()):
-                if lab in header:
-                    idx[key] = header.index(lab)
+                if saisie.norm(lab) in header:
+                    idx[key] = header.index(saisie.norm(lab))
                     break
+        kinds = saisie.table_kinds()
         items = []
         essentials = [k for k in ESSENTIEL[sheet] if k in idx]
         for n, r in enumerate(rows[hrow + 1:], start=hrow + 2):
@@ -525,9 +522,9 @@ def import_excel(path: Path | str, base: Optional[Case] = None) -> Case:
                 if key not in model.model_fields:          # « Question » des expositions : devient la clé
                     continue
                 try:
-                    kw[key] = _from_cell(model, key, r[i] if i < len(r) else None)
+                    kw[key] = saisie.valeur(model, key, kinds.get((sheet, key), ""), r[i] if i < len(r) else None)
                 except ValueError as exc:
-                    errors.append(f"{sheet} ligne {n} : {exc}")
+                    errors.append(f"{sheet} ligne {n}, {dict(cols)[key]} : {exc}")
             kw = {k: v for k, v in kw.items() if v is not None or _field_type(model, k)[1]}
             if sheet == "Expositions":
                 kw["cle"] = expo_cle(r[idx["question"]] if idx["question"] < len(r) else "")

@@ -457,16 +457,22 @@ def _readme(ws):
     rows = [
         ("COMMENT L'UTILISER", None),
         ("1. Remplir", "Compléter la feuille « Cas », puis une ligne par étape dans « Chronologie », et les feuilles "
-                       "Lieux, Contacts, PCI, Laboratoire, Actions."),
+                       "Lieux, Contacts, PCI, Laboratoire, Actions, Expositions."),
         ("2. Importer", "Dans l'outil : « Importer une fiche » (version web) ou « Excel ▸ Importer une fiche Excel » "
-                        "(application de bureau). Le mapping se génère automatiquement."),
+                        "(application de bureau). La fiche se remplit automatiquement ; les valeurs que l'outil n'a pas "
+                        "pu lire sont listées en rouge après l'import, à corriger dans la fiche."),
         ("3. Télécharger", "Depuis l'outil : PNG, PDF, PowerPoint modifiable, SVG."),
         ("RÈGLES DE SAISIE", None),
         ("Inconnu", "Laisser la case VIDE (ou « ? » pour un nombre de contacts). Ne jamais mettre 0 quand on ne sait pas."),
-        ("Dates", "JJ/MM/AAAA (ex. 18/08/2026). Laboratoire : JJ/MM/AAAA HH:MM (ex. 30/08/2026 21:00)."),
+        ("Dates", "JJ/MM/AAAA de préférence (ex. 18/08/2026). Aussi lus : 18/08/26, 2026-08-18, « 18 août 2026 », "
+                  "« le 18/08/2026 ». Laboratoire : JJ/MM/AAAA HH:MM ou « 30/08/2026 à 21h »."),
+        ("Textes acceptés", "Âge « 35 ans », « 8 mois », « 1 an 6 mois » ; nombres « 12 personnes » ; listes sans "
+                            "tenir compte des majuscules ni des accents, avec les synonymes courants (Féminin → F, "
+                            "Décédé → Décès, POSITIF → Positif, fait → Fait) ; symptômes séparés par ; , ou un "
+                            "retour à la ligne."),
         ("Période", "Une étape sur plusieurs jours : « Date début » + « Date fin » (ex. 01/08 → 14/08)."),
         ("Déplacement", "« Lieu » = départ, « Lieu d'arrivée » = destination : la carte affiche « A → B »."),
-        ("Oui / non", "Colonnes Contact corps, Liquides, Sans PCI, Sécurisé, Heure approx. : écrire « oui » ou laisser vide."),
+        ("Oui / non", "Colonnes Contact corps, Liquides, Sans PCI, Sécurisé, Heure approx. : écrire « oui » (ou x) ou laisser vide."),
         ("Risque", "Laisser vide pour que l'outil propose le risque selon ses règles (funérailles, contact avec le corps, "
                    "absence de PCI…). Remplir pour imposer une valeur."),
         ("Listes", "Province → Zone de santé → Aire de santé : listes officielles de la RDC (GRID3/HDX), filtrées en "
